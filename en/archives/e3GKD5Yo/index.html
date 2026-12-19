@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>HPCGame@2026 Writeup - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="Here’s my write-up for PKU HPCGame@2026. A. Check-in. From the way the code looked, I guessed the program printed itself, so I copied the code and submitted it :D B. Xiaobei’s Quiz, Turbo Edition…" name="description"/><!-- plugin-shiki start -->
+
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+
+
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+
+
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+
+<link href="https://chiangfish.github.io/en/archives/e3GKD5Yo/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/e3GKD5Yo/" hreflang="zh-CN" rel="alternate"/><style>html[lang=en] #post-content {overflow-wrap:anywhere} #post-content pre{overflow-wrap:normal} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><link href="https://chiangfish.github.io/en/archives/e3GKD5Yo/" rel="canonical"/><script defer="" src="/en/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/en/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="Site navigation" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/en/">Posts</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/tags/">Tags</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/categories/">Categories</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/archives/e3GKD5Yo/" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+</nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="019d3caa-7f50-760a-a575-80cffaad0b82">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="Back" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>HPCGame@2026 Writeup</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-03-30">2026-03-30</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">Contents</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="Contents" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div>
+<p>Here’s my write-up for PKU HPCGame@2026.</p>
+<h2 id="a-check-in">A. Check-in</h2>
+<p>From the way the code looked, I guessed the program printed itself, so I copied the code and submitted it :D</p>
+<h2 id="b-xiaobei-s-quiz-turbo-edition">B. Xiaobei’s Quiz, Turbo Edition</h2>
+<p><strong>Q1</strong><br/>For a fixed workload, Amdahl’s law gives a speedup of <span class="math math-inline">\displaystyle \frac {W_{s}+W_{p}}{W_{s}+{\frac {W_{p}}{p}}}</span>, where <span class="math math-inline">\displaystyle W_{s},W_{p}</span> are the serial and parallel portions of the workload, respectively. So the upper limit on speedup is <span class="math math-inline">\displaystyle \frac{W_{s}+W_{p}}{W_{s}}=10</span>. For a fixed processor count, Gustafson’s law gives a speedup of <span class="math math-inline">\displaystyle W_{s}+W_{p}N</span>, which works out to <span class="math math-inline">9.1</span> for this system.</p>
+<p><strong>Q2</strong><br/>In OpenMP, variables declared outside a parallel region are shared by default unless explicitly specified otherwise. Every thread accesses the same <code>sum</code> variable. OpenMP doesn’t automatically make operations on <code>sum</code> atomic, so there’s a data race and the result is nondeterministic.</p>
+<p><strong>Q3</strong><br/>BF16 uses 1 sign bit, 8 exponent bits and 7 mantissa bits. NVFP4 uses E2M1.</p>
+<p><strong>Q4</strong><br/>I read up on common MPI APIs at <a href="https://xflops.sjtu.edu.cn/hpc-start-guide/parallel-computing/mpi/">https://xflops.sjtu.edu.cn/hpc-start-guide/parallel-computing/mpi/</a>.</p>
+<ul>
+<li>All-gather concatenates the messages from all processes and puts a copy on every processor. Its dual is reduce-scatter. <code>MPI_Allgather(&amp;local_val, 1, MPI_INT, recv_buf, 1, MPI_INT, MPI_COMM_WORLD);</code></li>
+<li>A Cartesian topology arranges processes in a regular grid. <code>MPI_Cart_create(MPI_COMM_WORLD, 2, dims, periods, 1, &amp;comm_cart);</code></li>
+</ul>
+<p><strong>Q5</strong><br/>I checked line 149 of nccl/src/graph/tuning.cc in <a href="https://github.com/NVIDIA/nccl">https://github.com/NVIDIA/nccl</a> (version 2.28.9). For NVLink, Tree and LL, hwLatencies is 0.6 µs.</p>
+<p><strong>Q6</strong><br/>According to <a href="https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/">https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/</a>,</p>
+<ul>
+<li>The new feature in NCCL 2.12 is called PXN, for PCI × NVLink, because it lets a GPU communicate with a NIC on the node by going over NVLink and then PCI.</li>
+<li>In the topology in Figure 1, NIC-0 from each DGX system is connected to the same leaf switch (L0), NIC-1s are connected to the same leaf switch (L1), and so on. Such a design is often called <em>rail-optimized</em>. Rail-optimized network topology helps maximize all-reduce performance while minimizing network interference between flows. It can also reduce the cost of the network by having lighter connections between rails.</li>
+</ul>
+<p>According to <a href="https://arxiv.org/abs/2307.12169">https://arxiv.org/abs/2307.12169</a>,</p>
+<ul>
+<li>Within an HB domain, the interconnect needs to support a lot of any-to-any traffic to train different LLMs.</li>
+<li>Across HB domains, only GPUs with the same rank communicate (i.e., GPUs on the same rail).</li>
+</ul>
+<p><strong>Q7</strong></p>
+<ul>
+<li>The data moved by cp.async doesn’t go through registers either.</li>
+<li>Usually just one thread needs to issue a TMA operation. The participating threads don’t all have to execute the same instruction.</li>
+</ul>
+<p><strong>Q8</strong><br/>Excluding embeddings, the parameter count per layer is</p>
+<div class="math math-display">\begin{align}
+P &amp; =L(\text{Attn}+\text{FFN}) \\
+ &amp; =L(W_{o}+W_{q}+W_{k}+W_{v}+h\times 4h+4h\times h) \\
+ &amp; =32\times12h^{2}
+\end{align}</div>
+<p>In FP16, the gradient size is <span class="math math-inline">M_{grad}=P\times 2\text{byte}= 32\times 12h^{2}\times 2 \text{ byte}</span>.</p>
+<ul>
+<li>With data parallelism, each GPU sends <span class="math math-inline">\displaystyle M_{grad}\times \frac{3}{4}\times 2 = 18 \text{ GB}</span> during a ring all-reduce.</li>
+<li>With pipeline parallelism, each GPU sends <span class="math math-inline">\displaystyle 2\text{tensorSize}=2BSh \times 2\text{ byte}=1\text{ GB}</span>.</li>
+<li>With tensor parallelism, each GPU sends <span class="math math-inline">\displaystyle 32\text{ layers}\times 4\text{ ops/layer} \times BSh \times 2\text{ byte} = 96 \text{ GB}</span>.</li>
+</ul>
+<p><strong>Q9</strong><br/>Here’s what <a href="https://arxiv.org/abs/2506.12708">Serving Large Language Models on Huawei CloudMatrix384</a> says.<br/><img alt="" src="/upload/741f49edcc816f66f8a0031af1a1a4d4.png"/><br/><img alt="" src="/upload/780364d4833282623336a8028e0008a5.png"/></p>
+<p>So the aggregate system bandwidth we’re after is</p>
+<div class="math math-display">336 \text{ L1 Switches} \times 16 \text{ links/switch} \times 28 \text{ GB/s/link} = 150528 \text{ GB/s}</div>
+<p><strong>Q10</strong></p>
+<ul>
+<li>In Loop 3, <code>k</code> goes from 0 to 63 as we access <code>B[k][j]</code>. Since the matrix is stored in row-major order, the address difference between <code>B[k][j]</code> and <code>B[k+1][j]</code> is RowWidth × ElementSize = 512 bytes.</li>
+<li>This stride is much larger than a cache line, so there’s no spatial locality at all.</li>
+<li>The stride in cache sets is <span class="math math-inline">\displaystyle \frac{512}{64}=8</span>. Each access skips right over an entire cache line, giving a cache miss rate of 100%.</li>
+<li>Once we tile it into 8 × 8 blocks, the eight doubles in each row fill exactly one cache line. The eight rows map to set indices <span class="math math-inline">\displaystyle S+8i, i=0,1,\dots,7</span>, all distinct modulo 64, so the block won’t conflict with itself.</li>
+</ul>
+<h2 id="c-ticker">C. Ticker</h2>
+<p>Just change one line to <code>struct alignas(64) Candle {</code>. The four variables originally took up 32 bytes in total. An L1 cache line on the Kunpeng 920 is 64 bytes, <img alt="" src="/upload/2c6f454cdf459180e6ead0a2151c1700.png"/>so two threads share a cache line. When thread 0 modifies <code>candles[0]</code>, it needs exclusive ownership of the line, invalidating thread 1’s copy. Thread 1 then has to fetch the data again from memory or L3 before it can write to <code>candles[1]</code>.</p>
+<h2 id="d-hyperlane-hopper">D. Hyperlane Hopper</h2>
+<p>This problem called for a parallel single-source shortest-path algorithm. Following the instructions of the almighty Gemini, I started with a simplified version of <span class="math math-inline">\Delta</span>-stepping that didn’t distinguish between light and heavy edges. That got me partial credit on some test cases. Then I made a few fairly minor changes, like storing the graph in CSR, using contiguous memory to improve cache hit rates, building the graph in parallel and recycling buckets in a ring. That took me from partial credit on some cases to full credit on some cases (it’s been two months and my memory’s getting fuzzy…). I went on to implement standard <span class="math math-inline">\Delta</span>-stepping with light and heavy edges and, to my surprise, passed one more case with <span class="math math-inline">n&gt;10^{6}</span>. I shamelessly special-cased the two versions and combined them, leaving only the <span class="math math-inline">n=10^{5},m=2\times 10^{5}</span> case unsolved.</p>
+<p>The analysis suggested that on a sparse graph like <span class="math math-inline">\displaystyle \frac{n}{m}=2</span>, <span class="math math-inline">\Delta</span>-stepping would introduce extra overhead. So I added yet another special case, a parallel SPFA, and passed that one too.</p>
+<blockquote>
+<p>A very inelegant solution. I’m really curious to see the official one.</p>
+</blockquote>
+<h2 id="e-where-did-it-blow-up">E. Where Did It Blow Up?</h2>
+<p>Where on earth did it blow up?! I followed <code>ssyrk_direct_alpha_beta_arm64_sme1.c</code> all the way to <code>ssyrk_direct_sme1_2VLx2VL()</code> and <code>ssyrk_direct_sme1_2VLx2VL</code>. Somewhere along the way the implementation seemed to get redirected elsewhere, bypassing the actual ssyrk experiment. Once I’d fixed that,</p>
+<p>I fed this <code>sstrk</code> kernel to ChatGPT. It told me that <code>ssyrk_direct_sme1_2VLx2VL</code> handled only the simplest case, a square matrix with stride equal to its dimension, and got the stride logic wrong. Specifically, the code hard-coded <code>const uint64_t ldc = n;</code>, so whatever stride you passed in, it always used <code>n</code> as the row stride. The fix was to actually pass the stride through, all the way down to the <code>kernel_2x2</code> used by <code>ssyrk_direct_sme1_2VLx2VL</code>. I made the same change to <code>ssyr2k</code> and that did it.</p>
+<blockquote>
+<p>The problem setter seemed to suggest the bug was somewhere much simpler… I’m really curious to see the official solution.</p>
+</blockquote>
+<h2 id="f-xiaobei-goes-stationery-shopping">F. Xiaobei Goes Stationery Shopping</h2>
+<p>We had to solve a linear system <span class="math math-inline">Ax=b</span> using PLU factorization, a pretty classic problem. The statement introduced blocked PLU, which processes one panel of width <code>BLOCK_SIZE</code> at a time.</p>
+<ol>
+<li>Copy the column panel <span class="math math-inline">[A_{11};A_{21}]</span> into a buffer, factor it locally to obtain <span class="math math-inline">P_{1},L_{11},U_{11}</span>, then apply the row swaps across the full rows.</li>
+<li>Solve for <span class="math math-inline">U_{12}=L_{11}^{-1}A_{12}</span>.</li>
+<li>Update <span class="math math-inline">\displaystyle A_{22}\longleftarrow A_{22}-L_{21}U_{12}</span>.</li>
+</ol>
+<p>This is more cache-friendly. I also used a few tricks to optimize blocked PLU.</p>
+<ul>
+<li>Allocate contiguous memory for the local factorization.</li>
+<li>Have <code>getrf_panel_compact</code> index directly into <code>panel_buffer</code> with a compact row stride of <code>jb</code>.</li>
+<li>Use <code>#pragma omp simd</code> and parallelize the outer loop over rows with OpenMP.</li>
+<li>Likewise, parallelize the loop over columns when solving for <span class="math math-inline">U_{12}</span>.</li>
+<li>For the triangular solve, first work through the recurrence serially within a block according to ipiv, then use the solved block to update subsequent rows in parallel.</li>
+</ul>
+<p>Once I had the idea straight, I handed the plan to Gemini to run the experiments, and that was it.</p>
+<h2 id="g-out-of-gpu-memory">G. Out of GPU Memory</h2>
+<p>This one tortured me for a day and a night. We had to run prefill for <code>Qwen3-32B</code> in <code>BF16</code> on a single AMD W7800 GPU with 48 GB of VRAM. No quantization or pruning allowed, and there was a performance target too. I figured they wanted me to implement offloading.</p>
+<h4 id="offload">Offload</h4>
+<p>Loading Qwen-32B in BF16 takes about 32B × sizeof(BF16) ≈ 64 GB for the weights. We were given 100 texts of 2,048 tokens each. The KV cache takes 2 × 64 layers × 8 heads × 128 dimensions × 2 bytes = 256 KB per token, or 0.5 GB. Activations take another 0.5 GB or so, bringing us to an unfortunate total of 65 GB. To fit it on the 48 GB W7800, we split the 64 GB of weights into <span class="math math-inline">N</span> parts and offloaded them to host memory, loading each layer’s weights into VRAM only when inference reached that layer. We tried offloading and roughly tuned <span class="math math-inline">N</span> locally until memory usage looked reasonable (I was experimenting with Qwen-8B on a 24 GB 4090). That left us short of the performance target…</p>
+<h4 id="sequence-packing">Sequence packing</h4>
+<p>In a tiny oversight (which turned out to be fatal), I missed the fact that all the test texts were the same length. So I decided to batch sequences together with sequence packing to speed up inference. Normally, to do matrix operations on texts of different lengths, you pad them to a uniform input size with a bunch of meaningless padding tokens. That wastes compute. Sequence packing concatenates several short sequences into a longer one before feeding it to the model, so precious compute doesn’t go toward padding. This meant building a 4D block attention mask by hand and calling <code>flash_attn_varlen_func</code> to pass in the causal mask ourselves. With both strategies in place, I got the right loss locally and a very pleasing runtime of ~16 s, well below the 75 s limit. I confidently hit submit!</p>
+<h4 id="wrong-results">Wrong Results</h4>
+<pre><code>Line 1: got=12.875000, expect=1.084397, rel_error=10.873 (&gt;0.05)
+</code></pre>
+<p>Mysteriously, my code got the wrong loss on the judge. I spent an evening ruling out things like the flash-attn and torch versions. After chasing all sorts of red herrings that night, I finally turned to ROCm. The clue was that when I batched with <span class="math math-inline">B=9</span>, the judge got the first 99 cases wrong and the very last one right. I tinkered with all the batching code until we forced <code>flash_attn_varlen_func</code> to use the reference implementation.</p>
+<pre><code>os.environ["FLASH_ATTENTION_TRITON_AMD_REF"] = "1"
+</code></pre>
+<p>And the results were correct again. Looking more closely at <a href="https://github.com/Dao-AILab/flash-attention">https://github.com/Dao-AILab/flash-attention</a>, I was speechless to find an argument-passing bug in the ROCm implementation of <code>flash_attn_varlen_func</code>.<br/><img alt="" src="/upload/6bbca84860921711792004a83f4ff5c0.png"/></p>
+<p>With the thd layout, <code>o_strides</code> has three dimensions.<br/><img alt="" src="/upload/42bee0c89d77c61737ac27df3ba34d61.png"/></p>
+<p>Here we unpack <code>o_strides</code> to pass the arguments.<br/><img alt="" src="/upload/b5dc5ed25ad9ef16e286df795af65c4e.png"/></p>
+<p>But the receiving end handles only the case where <code>o_strides</code> has four dimensions. This makes FlashAttention give wrong results for sequences in thd layout on AMD GPUs.<br/><img alt="" src="/upload/52905073cfbe4e7e783cddd626656eb1.png"/></p>
+<p>Looks like I could’ve spared myself all this grief by using bshd in the first place. I submitted a version that forced <code>flash_attn_varlen_func</code> to use the reference implementation, got 99.81 points and left it at that.</p>
+<blockquote>
+<p>The W7800 I could never get a turn on (╥﹏╥)</p>
+</blockquote>
+<h2 id="h-pipeline-shuffle">H. Pipeline Shuffle</h2>
+<p>The infrastructure for this problem was so thorough that Gemini solved it in no time… Here’s what it came up with.</p>
+<p>We were given a KDT-TPU architecture. For Task 1:</p>
+<ul>
+<li>Set up double buffers a0, b0, c0 and a1, b1, c1.</li>
+<li>In every 50-cycle interval, one region is loading while the other is adding.</li>
+<li>Set BLOCK_SIZE = 5376. This wastes 8 VXM cycles, but the constraints were loose enough to pass.</li>
+</ul>
+<p>For Task 2:</p>
+<ul>
+<li>Divide SPM into six regions, each holding <span class="math math-inline">128\times 128=16,384</span> elements.</li>
+<li>Double-buffer a0/a1 and b0/b1, keeping a single c block resident in SPM.</li>
+<li>In each pipeline iteration, prefetch the next A/B tiles while doing the matmul on the current tiles.</li>
+<li>Split the work into (M/BM) × (N/BN) jobs, each responsible for a 128 × 128 output tile. That passed the tests.</li>
+</ul>
+<p>For Task 3:</p>
+<ul>
+<li>Add quantization scaling to Task 2, with an extra scale tensor for each A/B tile.</li>
+<li>Triple-buffer ab0/ab1/ab2, bb0/bb1/bb2 and the corresponding as/bs.</li>
+<li>The pipeline goes like this: matmul on the current tile → load tile k+2 → broadcast the scale for tile k+1 and do its matmul. That passed the tests.</li>
+</ul>
+<p>For Task 4:</p>
+<ul>
+<li>As in FlashAttention, split jobs along the rows of Q, with 128 rows per job.</li>
+<li>Online softmax tracks the row maximum <span class="math math-inline">m_{i}</span> and normalization denominator <span class="math math-inline">l_{i}</span>, updating both for each KV block.</li>
+<li>Unroll the loop by two. Load k0/v0 and k1/v1 together, then do QKᵀ, softmax and weighted accumulation twice in succession to spend less time waiting on loads.</li>
+<li>If there’s an odd block left over, fall back to a single step.</li>
+<li>Finally, normalize with o_tile / <span class="math math-inline">l_{i}</span> and write back. That passed the tests.</li>
+</ul>
+<blockquote>
+<p>The poor problem setters (╥﹏╥)</p>
+</blockquote>
+<h2 id="i-the-silly-adventures-of-python-let-them-eat-pie">I. The Silly Adventures of Python: Let Them Eat Pie</h2>
+<p>We had to roll our own torch.compile (kidding). The goal was to minimize the runtime of <code>cal</code>, and we could ignore the runtime of <code>gc</code>. Gemini pointed out that during compilation in <code>gc</code>, we could use symbolic computation and automatic differentiation to work out all the math for <code>cal</code> ahead of time and generate specialized C code to squeeze as much performance as possible out of cal. Essentially, we’d do autograd’s job ourselves and bake in the computation graph and automatic differentiation ahead of time. The AI finished so quickly that I didn’t bother digging into the details :(</p>
+<h2 id="j-an-old-school-agent">J. An Old-School Agent</h2>
+<p>This was a string-matching problem. Find the total number of matches of the patterns <span class="math math-inline">P_{1},P_{2},\dots,P_{k}</span> in a text <span class="math math-inline">T</span>. Here <span class="math math-inline">P</span> and <span class="math math-inline">S</span> match if and only if <span class="math math-inline">P</span> and <span class="math math-inline">S</span> are identical or differ in exactly one character, with all other positions identical. The twist was that on the judge (Intel Xeon 8358, 32 cores, <code>-O3 -fopenmp -march=native</code>), we had to balance our work against other workloads and dynamically keep total power at or below 600 W.</p>
+<h4 id="bitap">Bitap</h4>
+<p>Word in the contestants’ chat was that the 3 s limit was very generous, that the test data had been specially constructed to defeat algorithms whose complexity depended on particular properties of the data, and that “once you find the right approach, you’ll see how simple and elegant the solution is.” Bitap seemed to fit the bill.</p>
+<p>Given a pattern <span class="math math-inline">P\in V^{m}</span> and text <span class="math math-inline">T</span>, first use <span class="math math-inline">P</span> to build a table of <span class="math math-inline">v</span> character masks called mask. Maintain a bit array <span class="math math-inline">D</span> of length <span class="math math-inline">m</span>, initially all ones. For each character <code>t</code> we read, update <code>D = (D &lt;&lt; 1) | mask[t]</code>. A zero in the most significant bit of <span class="math math-inline">D</span> indicates a match. A simple extension lets Bitap tolerate a mismatch at exactly one position. Just keep two bit arrays: <code>D0 = (D0 &lt;&lt; 1) | mask[t]</code> and <code>D1 = ((D1 &lt;&lt; 1) | mask[t]) | (D0 &lt;&lt; 1)</code>. The time complexity is <span class="math math-inline">O(m+|V|+|T|)</span>. There seemed to be so little wasted computation that I felt sure this was the intended solution.</p>
+<p>This was HPCGame, after all, so the first thing I did was parallelize Bitap. The patterns were exactly 64 bits long, so each operation fit in a single instruction. With AVX-512, one instruction could handle 512 bits and update the states of eight patterns at once. To control power, I had some of the workers call <code>std::this_thread::sleep_for</code> whenever the system power reported by the API got close to the threshold.</p>
+<p>The performance was less than delightful (╥﹏╥). After tuning the threshold, I got ~3.04 s &gt; 3 s on cases with no other workloads and ~8.5 s &gt; 6 s on cases with other workloads. Profiling didn’t turn up any one step that took disproportionately long.</p>
+<h4 id="hash">Hash</h4>
+<p>Could this really be the wrong “simple and elegant algorithm”? After a few rounds of debate with GPT and Gemini, I decided to try a rolling hash. Compute a rolling hash for every 32-byte window in the text and look up the left and right halves of the patterns in a simple static hash table (65,536 buckets). AVX-512 could also compare the hashes of 32 patterns at once. This performed even worse. Okay, maybe this was the data-dependent solution they meant (?)</p>
+<p>I ended up submitting Bitap and got 91.39% of the points. In hindsight, there might’ve been something wrong with my implementation.</p>
+<h2 id="l-sparse-attention">L. Sparse Attention</h2>
+<p>By the time I got here it was already the last day. With time running out, I had to start a proxy war (kidding) and splurge on Claude Code to harness the power of Opus 4.6! <a href="https://github.com/karpathy/autoresearch">karpathy/autoresearch</a> and a lot of recent commentary suggest that agents are, above all, very good at solving problems with a well-defined test. To get the most out of one, build a closed evaluation loop and let it iterate in that environment. This problem conveniently came with a benchmark, so I could leave Opus to grind through it and level up on its own.</p>
+<h4 id="the-problem">The Problem</h4>
+<p>Implement a blockwise Top-K sparse attention operator in Triton or TileLang. Given <span class="math math-inline">Q</span>, <span class="math math-inline">K</span>, <span class="math math-inline">V</span> and sparse indices <code>indices</code>, compute the output tensor <span class="math math-inline">O</span>. It had to be correct on the H20, A100 and Ascend 910B, with performance on the H20 determining the leaderboard.</p>
+<h4 id="implementation">Implementation</h4>
+<p>Opus used these tricks to improve performance.</p>
+<ul>
+<li>Online softmax: keep three running variables and update them incrementally, saving a trip to HBM to store all the attention scores before softmax.</li>
+<li>GQA: as required, one kernel instance handles <code>G</code> queries at once.</li>
+<li>Compile-time constants: use <code>tl.constexpr</code> annotations so the compiler can unroll loops, allocate registers and vectorize, eliminating runtime branching overhead.</li>
+<li>Separate kernels by D: handle <span class="math math-inline">D\leq 64</span> and <span class="math math-inline">D&gt;64</span> separately, tuning the warp count and number of pipeline stages for each.</li>
+<li>Fused causal masking: apply the mask as part of the score computation in SRAM, avoiding extra reads and writes of a mask tensor.</li>
+</ul>
+<p>On this problem I got 68.09% of the top entry’s performance.</p>
+<h2 id="m-one-busy-admin-mapreduce-spgemm">M. One Busy Admin: MapReduce SpGEMM</h2>
+<p>We had to multiply two large sparse matrices and find the Top-K entries in each row of <span class="math math-inline">C=A\times B</span>. I put Opus to work the same way as before.</p>
+<p><img alt="" src="/upload/eb3ce848d02e9071f96d3814b43987fc.png"/><br/>The idea behind sparse matrix multiplication is straightforward. Roughly:</p>
+<pre><code>for k in shared_dim:
+    for (i, a_val) in A[:,k]:       # all nonzeros in column k of A
+        for (j, b_val) in B[k,:]:   # all nonzeros in row k of B
+            C[i][j] += a_val * b_val
+</code></pre>
+<p>Its time complexity is <span class="math math-inline">\displaystyle \mathcal{O}\left( \frac{\text{nnz}_{A}\cdot\text{nnz}_{B}}{K} \right)</span>. The main bottleneck is that the reads and writes have hardly any spatial locality, so it’s usually memory-bound. Parallelizing it also means dealing with uneven loads across ranks and expensive MPI communication. Here’s what Opus came up with.</p>
+<ul>
+<li>Each rank takes all rows of A satisfying <code>i % size == rank</code>.</li>
+<li>Use Allgather to distribute B to every rank. Group B’s COO triples by row into a hash table <code>k -&gt; [(j, val)]</code> for subsequent <span class="math math-inline">\mathcal{O}(1)</span> lookups.</li>
+<li>Keep only one row of C at a time to avoid running out of memory.</li>
+<li>Optimize the Top-K sort.</li>
+</ul>
+<p>It basically implemented sparse matrix multiplication, with very little optimization. It was pretty clear that it</p>
+<ul>
+<li>was still memory-bound,</li>
+<li>hadn’t addressed load imbalance,</li>
+<li>and hadn’t taken advantage of the option to trade precision for more speed.</li>
+</ul>
+<p>At that point I had no energy left to optimize it either. I submitted this version and got 78.29% of the points.</p>
+<h2 id="afterword">Afterword</h2>
+<p>By 2026, agents had become so powerful that they’d eaten away at the value of human participation in competitions like this to an unprecedented degree. The better the judging system and the higher the quality of the problems, the faster AI steamrolls them (leavelet, in the contestants’ chat) (kidding). For the first few days of the eight-day contest, AI was my copilot. By the halfway mark, I was the copilot. My main job was to understand the AI’s ideas, get them into my own head, review them and toss them back to the AI to implement. When I already knew the subject reasonably well, this was a joy. It freed me from the mechanical work. When I knew next to nothing and tried to power through anyway, it was miserable. I’d get stuck in a loop of copying, pasting and hoping for a lucky draw, with no way to steer the agent. Without a conscious effort to learn as I solved the problems, I’d probably have learned considerably less from this contest than I would have without agents. Beginners might stay beginners forever. I still don’t know what a junior coder like me should do about that.</p>
+<p>This was my first HPCGame. I finished with 1696.93 points, ninth at my university, and had a pretty good time. The judging machines did have their share of mishaps, and my sleep schedule ended up tracking the troughs in cluster load (lol), but it was equally obvious how hard the students maintaining the cluster were working. The quality of the problems made the contest a pleasure too! Personally, I got my first taste of MPI optimizations and picked up some infrastructure basics. There’s something quite fun about the whole sequence of learning an algorithm, analyzing its theoretical performance ceiling and trying all sorts of tricks to get close to that ceiling without knowing if they’ll work. The judge also gives you positive feedback far faster than you get it trying things and fixing problems in research. That made solving the problems a lot of fun.</p>
+<p>Here’s hoping HPCGame keeps getting better!</p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script>
+</div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="Back to top" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="Search" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="Toggle theme" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+
+<html class="font-sans" data-layout="right" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><!-- plugin-shiki start -->
+
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+
+
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+
+
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+<link href="https://chiangfish.github.io/en/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/" hreflang="zh-CN" rel="alternate"/><style>html[lang=en] #post-content {overflow-wrap:anywhere} #post-content pre{overflow-wrap:normal} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><link href="https://chiangfish.github.io/en/" rel="canonical"/><script defer="" src="/en/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.5">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h1 class="font-bold font-title mb-1.8 w-75% text-8 c-primary lg:w-full lg:text-9">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/en/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h1>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="Site navigation" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/en/">Posts</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/tags/">Tags</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/categories/">Categories</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+</nav>
+<!-- Main Content -->
+<main class="mb-12">
+<!-- Decorative Line -->
+<div class="uno-decorative-line"></div>
+<!-- Post List (matching PostList.astro) -->
+<ul>
+<li class="mb-5.5 lg:mb-10" data-post-name="019d3caa-7f50-760a-a575-80cffaad0b82">
+<!-- Post Title (inline h3, link only on title) -->
+<h3 class="inline transition-colors hover:c-primary">
+<a class="cjk:tracking-wide lg:font-medium lg:text-4.5" href="/en/archives/e3GKD5Yo/">HPCGame@2026 Writeup</a>
+<!-- Pinned Icon (inline after title) -->
+</h3>
+<!-- Mobile Post Date (below title, hidden on desktop) -->
+<div class="py-0.8 text-3.5 font-time lg:hidden" data-post-date="mobile">
+<time>2026-03-30</time>
+</div>
+<!-- Desktop Post Date (inline after title, hidden on mobile) -->
+<div class="hidden text-3.65 font-time lg:ml-2.5 lg:inline" data-post-date="desktop">
+<time>2026-03-30</time>
+</div>
+<!-- Desktop Post Excerpt -->
+<div class="heti hidden" lg="mt-2.25 block">
+<p>Here’s my write-up for PKU HPCGame@2026. A. Check-in. From the way the code looked, I guessed the program printed itself, so I copied the code and submitted it :D B. Xiaobei’s Quiz, Turbo Edition…</p>
+</div>
+<!-- Decorative Line -->
+<div class="uno-decorative-line mt-5.5 lg:mt-10"></div>
+</li>
+<li class="mb-5.5 lg:mb-10" data-post-name="019d3474-306d-7706-b370-96c8c3aa19da">
+<!-- Post Title (inline h3, link only on title) -->
+<h3 class="inline transition-colors hover:c-primary">
+<a class="cjk:tracking-wide lg:font-medium lg:text-4.5" href="/en/archives/5AyPpmQz/">Efficient Computing of Deep Neural Network</a>
+<!-- Pinned Icon (inline after title) -->
+</h3>
+<!-- Mobile Post Date (below title, hidden on desktop) -->
+<div class="py-0.8 text-3.5 font-time lg:hidden" data-post-date="mobile">
+<time>2026-03-28</time>
+</div>
+<!-- Desktop Post Date (inline after title, hidden on mobile) -->
+<div class="hidden text-3.65 font-time lg:ml-2.5 lg:inline" data-post-date="desktop">
+<time>2026-03-28</time>
+</div>
+<!-- Desktop Post Excerpt -->
+<div class="heti hidden" lg="mt-2.25 block">
+<p>These are my notes for the course “Efficient Computing for Deep Learning,” taught by Professor Bei Yu. Introduction. In real-world DNN applications, both at the edge and in data centers…</p>
+</div>
+<!-- Decorative Line -->
+<div class="uno-decorative-line mt-5.5 lg:mt-10"></div>
+</li>
+</ul>
+<!-- Empty State -->
+<!-- Pagination -->
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="Back to top" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="Search" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="Toggle theme" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

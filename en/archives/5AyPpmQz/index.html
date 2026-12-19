@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Efficient Computing of Deep Neural Network - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="These are my notes for the course “Efficient Computing for Deep Learning,” taught by Professor Bei Yu. Introduction. In real-world DNN applications, both at the edge and in data centers…" name="description"/><!-- plugin-shiki start -->
+
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+
+
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+
+
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+
+<link href="https://chiangfish.github.io/en/archives/5AyPpmQz/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/5AyPpmQz/" hreflang="zh-CN" rel="alternate"/><style>html[lang=en] #post-content {overflow-wrap:anywhere} #post-content pre{overflow-wrap:normal} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><link href="https://chiangfish.github.io/en/archives/5AyPpmQz/" rel="canonical"/><script defer="" src="/en/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/en/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="Site navigation" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/en/">Posts</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/tags/">Tags</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/categories/">Categories</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/archives/5AyPpmQz/" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+</nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="019d3474-306d-7706-b370-96c8c3aa19da">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="Back" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Efficient Computing of Deep Neural Network</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-03-28">2026-03-28</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">Contents</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="Contents" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div>
+<blockquote>
+<p>These are my notes for the course “Efficient Computing for Deep Learning,” taught by Professor <a href="https://www.cse.cuhk.edu.hk/~byu/">Bei Yu</a>.</p>
+</blockquote>
+<h1 id="introduction">Introduction</h1>
+<p>In real-world DNN applications, both at the edge and in data centers, real-time inference often calls for ~10 fps / 60 ms. The compute and memory demands of typical models often put that out of reach. This course is about optimizing for those constraints. It has two branches.<img alt="" src="/upload/7d6e5b2127b76406738e89cc0e7c4fb2.png"/></p>
+<ul>
+<li>Model level (Mo): changes to the model itself. The results don’t have to match exactly.</li>
+<li>Implementation level (Im): more on the engineering side, implementing individual operators. The results must match exactly.</li>
+</ul>
+<h2 id="cnn-architecture-overview">CNN Architecture Overview</h2>
+<h3 id="origin">Origin</h3>
+<blockquote>
+<p>On what came before CNNs, we covered the following.</p>
+</blockquote>
+<ul>
+<li>LeNet-5</li>
+<li>Perceptron</li>
+<li>MLP: multilayer perceptron (its ability to understand images is bound to be limited, given equivariance to every pixel permutation)</li>
+<li>loss function &amp; automatic differentiation</li>
+<li>GD</li>
+<li>SGD: Stochastic gradient descent (small-batch)</li>
+<li>Old-school methods: genetic algorithms, simulated annealing → ant colony optimization, etc. All gradient descent.</li>
+</ul>
+<h3 id="cnn-basic">CNN Basic</h3>
+<blockquote>
+<p>We covered some CNN basics.</p>
+</blockquote>
+<ul>
+<li>CNN</li>
+<li>ReLU</li>
+<li><em>ImageNet</em></li>
+<li><em>AlexNet</em>
+<ul>
+<li>Maxpooling better</li>
+<li>Dropout regularization better</li>
+</ul>
+</li>
+<li>CV</li>
+<li>Classification/Detection/Segmentation/Sequence</li>
+</ul>
+<h3 id="resent-history">Resent History</h3>
+<blockquote>
+<p>On the rise of CNNs in recent years, we discussed the following.</p>
+</blockquote>
+<ul>
+<li><strong>Winter</strong>: mid 90s - 2006 (SVM &amp; Random forest better, No theory, no data, benchmark insensitive, optimization, hard to repreduce)</li>
+<li><strong>Renaissance</strong>: 2006- (Nvidia GPU, Microsoft's achievement in Speech, <em>AlexNet</em> in Image)</li>
+<li>Revolution of Depth: <em>AlexNet</em> 8 -&gt; <em>VGG</em> 19 -&gt; <em>ResNet</em> 152</li>
+<li>Recent Classification: <em>MobileNetV2</em>, 2018 &amp; <em>ShuffleNet</em>, 2018 (size smaller)<br/>
+<img alt="" src="/upload/e74a0ba8389b1c297e1d61de63f50779.png"/></li>
+<li>Why AlexNet &amp; VGG bigger but less operations? <strong>FC layer</strong> 4096*4096 + 4096*1000</li>
+<li>Tencent’s AI Lab said that if you wanted to run a model on an edge device, it <strong>couldn’t have any FC layers</strong>. How do you avoid FC layers in a classification task like this? This discussion took place around 2019–20. People thought a well-chosen <strong>Pooling</strong> operation could replace the final FC classifier. These days, convolutional layers account for nearly <strong>90%</strong> of the computation.</li>
+<li>Example: Hisense ADAS. Stereo vision for autonomous driving, deployed in a car with a single NVIDIA GPU mounted in the back.</li>
+</ul>
+<h2 id="cnn-on-embedded-platform">CNN on Embedded Platform</h2>
+<p>The market for CNNs on edge platforms in recent years:</p>
+<ul>
+<li>Machine Learning on Hardware
+<ul>
+<li>Conv layer is one of the <strong>most expensive</strong> layer</li>
+<li>More and more <strong>end-point devices</strong> with limited memory
+<ul>
+<li>Google TPU (Tensor Processing Unit, an ASIC)</li>
+<li>Qualcomm NPU</li>
+<li>Apple Neural Engine</li>
+<li>Xilinx (AMD) FPGA</li>
+<li>Altera (Intel) FPGA</li>
+<li>Mobileye</li>
+<li>HiSilicon (Huawei)</li>
+<li>VeriSilicon IP (they sell intellectual property for semiconductor solutions)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Challenges:
+<ul>
+<li>Model Size</li>
+<li>Energy Efficiency</li>
+</ul>
+</li>
+<li>(Flexibility) -&gt; CPU / GPU / FPGA / ASIC -&gt; (Power/Performance Efficiency)
+<ul>
+<li>GPU: specific for matrix/tensor</li>
+<li>FPGA: computation unit fixed, but connection programable</li>
+<li>ASIC: all computation fixed</li>
+</ul>
+</li>
+<li>GPU dominate!</li>
+</ul>
+<h1 id="im1-gemm">Im1: GEMM</h1>
+<blockquote>
+<p>GEMM stands for General Matrix Multiplication. In this section we look at two acceleration methods, Im2col and MEC, in terms of optimizing memory access for matrix multiplication, along with their respective memory layouts.</p>
+</blockquote>
+<p><em>Recap</em>: The output feature map of a convolutional layer has dimensions <span class="math math-inline">\displaystyle h^\prime=\frac{h-r+2\cdot \text{pad}}{\text{stride}}</span> and <span class="math math-inline">\displaystyle w^\prime=\frac{w-r+2\cdot \text{pad}}{\text{stride}}</span>. Applying <span class="math math-inline">K</span> filters to an input feature map of shape <span class="math math-inline">(B, C, H, W)</span> gives <span class="math math-inline">(B, K, H^\prime, W^\prime)</span>. Output channel <span class="math math-inline">i</span> is the <strong>sum</strong> of the results of applying the <span class="math math-inline">C</span> <strong>distinct</strong> kernels in <span class="math math-inline">1</span> filter to the <span class="math math-inline">C</span> images, one kernel per image.</p>
+<h2 id="im2col">Im2Col</h2>
+<h3 id="recap">Recap</h3>
+<ul>
+<li>A MOS device is a transistor.</li>
+<li>An inverter takes 2 transistors. <img alt="" src="/upload/afe79679318f39ce489bcfe73af9153b.png"/></li>
+<li>NAND and NOR each take 4 transistors. <img alt="" src="/upload/8dea6f14999ee24134189e2d6e3cdc0a.png"/></li>
+<li>SRAM sits between the CPU and DRAM. <img alt="" src="/upload/53a7efb0b6f80fadf0d3a17a03656f1f.png"/></li>
+<li><strong>spatial locality</strong> (a nearby memory location will be accessed in the near future) and <strong>temporal locality</strong> (a location accessed once is likely to be accessed several more times soon)</li>
+<li>Memory System <img alt="" src="/upload/99d87b81ef1ee9087f268dfb3ff67e6c.png"/></li>
+</ul>
+<h3 id="for-spatial-locality">For Spatial Locality...</h3>
+<p><img alt="" src="/upload/7ffda50791c61508f14a5328e57f2b0d.png"/><br/>Im2Col takes kernel-sized patches of the matrix and lays them out as rows. Spatial locality makes memory access efficient (BLAS-friendly and amenable to SIMD parallelism). It also naturally supports 3D convolution by reducing it to matrix multiplication. The downside is all the duplication, up to roughly <span class="math math-inline">k^{2}</span> copies, which takes up too much memory. Let’s try to fix that.</p>
+<blockquote>
+<p><strong>BLAS (Basic Linear Algebra Subprograms):</strong> A specification defining <strong>standard interfaces</strong> for basic linear algebra operations such as vector dot products, matrix-vector products and matrix-matrix products. It underpins scientific computing and HPC libraries like Intel MKL, OpenBLAS, ATLAS and cuBLAS. <strong>BLAS-friendly:</strong> The layout of the data in memory lets these optimized BLAS libraries work efficiently.</p>
+<p><strong>SIMD (Single Instruction, Multiple Data)</strong> is a form of hardware parallelism on CPUs. One instruction performs the same operation on multiple data elements at once. For instance, a single SIMD add instruction can do four single-precision (float) or two double-precision (double) additions at once. This uses special CPU registers (e.g., SSE/AVX/AVX-512 on x86 and NEON/SVE on ARM) and their instruction sets. These registers are much wider than general-purpose registers, at 128, 256, 512 bits or even more.</p>
+</blockquote>
+<h2 id="memory-efficient-conv-mec-icml-2017">Memory-Efficient Conv (MEC, ICML 2017)</h2>
+<p><img alt="" src="/upload/a495ddb733946f7c15f8512ef4b88bfc.png"/><br/>MEC makes at most ~<span class="math math-inline">k</span> copies. The downsides are weaker spatial locality and the cost of an extra transpose.</p>
+<h2 id="memory-layout">Memory Layout</h2>
+<p>The two ways of storing a feature map are another example of this trade-off.</p>
+<p><img alt="" src="/upload/7aca19b866f484135eb2630e660c6fdc.png"/></p>
+<blockquote>
+<p>Most TensorFlow operations used by a CNN support both NHWC and NCHW data format. On GPU, NCHW is faster. But on CPU, NHWC is sometimes faster.</p>
+</blockquote>
+<p>Consider three ways of accelerating GEMM.</p>
+<ul>
+<li>Im2col explicitly constructs and stores the huge, unfolded 2D matrix.</li>
+<li>As in the previous example, MEC organizes the data as <code>(Output_H * Output_W * Batch, C * K_h * K_w)</code> without materializing the matrix. For example, when computing <code>A * B</code>, suppose we need a small tile of <code>B</code> (<code>KC x NC</code> or similar). We extract the data for <code>KC x NC</code> on the fly from the original input feature map (<code>NCHW / NHWC</code>), following the convolution window pattern, and put it in a small temporary buffer. This saves reading from a huge matrix.</li>
+<li><strong>MNN</strong> is an efficient general-purpose inference engine tailored to mobile applications. It divides (H, W) into 4 × 4 tiles and stores all channels (C) within a tile contiguously in channel-first order. This preserves some spatial locality while avoiding the huge overhead of im2col and the complicated runtime data gathering and address calculations in MEC.</li>
+</ul>
+<h1 id="im2-direct-convolution">Im2: Direct Convolution</h1>
+<blockquote>
+<p>Still looking at memory access, we’ll now change how the computation proceeds and discuss several ways of optimizing convolution: loop reordering, unrolling, tiling and dataflow.</p>
+</blockquote>
+<h2 id="loop-reordering">Loop Reordering</h2>
+<h3 id="conv1d-example">Conv1d Example</h3>
+<p><img alt="" src="/upload/98f3dcd6c069e0cf0970e1de5d9c1d2f.png"/></p>
+<ul>
+<li>Memory access with output-stationary dataflow <img alt="" src="/upload/f5a6acd57739efed2cb5a1068dd158b0.png"/></li>
+<li>Memory access with weight-stationary dataflow <img alt="" src="/upload/7ad8046d05662e5023c05ca563f9994a.png"/><br/>It’s a tough trade-off. WS was faster in our classroom test environment.</li>
+</ul>
+<h3 id="conv2d-example">Conv2d Example</h3>
+<p><img alt="" src="/upload/8941ba8e0a1057c18706fd6c891f0ed1.png"/></p>
+<p>These three are among the better options out of six. In our classroom tests, <code>ROW &lt; OutP &lt;&lt; InP</code>.</p>
+<h2 id="direct-convolution">Direct Convolution</h2>
+<ul>
+<li>Loop reordering: as discussed above, change the order of the for loops to improve parallelism and locality and speed up matrix multiplication.</li>
+<li>Unrolling: expand a for loop into a single iteration to reduce branch and loop overhead and expose more parallelism.</li>
+<li>Tiling: split a for loop into more loops so that as much of the data needed for one iteration as possible stays in cache.</li>
+</ul>
+<p><img alt="" src="/upload/53775cf41de0d3d8d6eca704be446299.png"/></p>
+<h2 id="dataflow-optimization">Dataflow Optimization</h2>
+<p>Data movement is a major bottleneck in matrix multiplication. To address this, both NVIDIA’s Tensor Cores and Google’s TPUs use systolic arrays for matrix multiplication. <img alt="" src="/upload/e640b064b0f230d0c01e34583298c881.png"/></p>
+<p>This greatly eases the data movement bottleneck, though it slows down the computation itself. It’s a form of near-memory computing. <video controls="" playsinline="" preload="metadata" src="/upload/01dd08a9bed0f4c2dbe36fe9692e0af5.mp4"></video></p>
+<h1 id="im3-winograd">Im3: Winograd</h1>
+<blockquote>
+<p>First, initialize the registers.</p>
+<ul>
+<li>Multiplier register (MR): holds the multiplier B (4 bits).</li>
+<li>Multiplicand register (MDR): holds the multiplicand A (4 bits).</li>
+<li>Product register (PR): initialize to 0. It needs 8 bits because the largest product of two 4-bit numbers is 15 × 15 = 225 (11100001), which takes 8 bits to represent.</li>
+<li>Counter (C): initialize to the number of bits in the multiplier (4 here).</li>
+</ul>
+<p>Main loop (repeat four times):</p>
+<ol>
+<li>Check the multiplier’s least significant bit (LSB). Use the ALU’s logic functions (usually AND or direct access) to check whether the current low bit of MR is 0 or 1.</li>
+<li>If LSB == 1, add the contents of the multiplicand register (MDR) to the upper 4 bits of the product register (PR), or to all of PR, depending on the design. This uses the ALU’s adder.</li>
+<li>If LSB == 0, skip the addition (equivalent to adding 0).</li>
+<li>Right-shift the multiplier register (MR). Shift MR logically right by one bit, discarding the low bit and filling the high bit with 0. This uses the ALU’s shift function or a dedicated shifter. The bit shifted out (the original LSB) determined whether to add in the previous step.</li>
+<li>Right-shift the product register (PR). Shift all 8 bits of PR right by one, arithmetically or logically (a logical shift suffices for unsigned multiplication). Fill the high bit with 0 and shift the low bit into the high bit vacated by the shift of MR. Depending on the design, it may go into the carry flag instead, though the basic version usually just fills with 0. This step also uses the ALU’s shift function.</li>
+<li>Decrement the counter (C) by 1, usually with the ALU’s subtractor or dedicated counter logic.</li>
+<li>Check the counter. If C &gt; 0, go back to step a for the next iteration. If C == 0, exit the loop.</li>
+</ol>
+<p>After the loop, the 8-bit value in the product register (PR) is the result of A × B.</p>
+</blockquote>
+<p>As a warm-up, we’ve taken a quick look at how a 4-bit ALU (arithmetic logic unit) does shift-and-add multiplication. The details don’t matter much. The point is, it’s complicated! You can imagine how much time that takes. So the main goal of this section is to discuss how Strassen and Winograd <strong>reduce the number of multiplications in convolution</strong>.</p>
+<h2 id="strassen">Strassen</h2>
+<h3 id="1-time-complexity">1. Time Complexity</h3>
+<p>Recall the definitions of asymptotic notation.</p>
+<ul>
+<li>Asymptotic upper bound: <span class="math math-inline">f=\mathcal{O}(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}&lt;\infty</span></li>
+<li>Asymptotic lower bound: <span class="math math-inline">\displaystyle f=\Omega(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}&gt;0</span></li>
+<li>Asymptotic time complexity: <span class="math math-inline">\displaystyle f=\Theta(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}=c</span>. Note that <span class="math math-inline">\displaystyle \Theta(g)=\mathcal{O}(g) \land \Omega(g)</span>.</li>
+</ul>
+<p>We also have the Master Theorem.</p>
+<blockquote>
+<p>Let <span class="math math-inline">T(n)</span> be a monotonically increasing function satisfying</p>
+<div class="math math-display">T(n) = \left\{\begin{align} &amp; c, &amp; \text{if } N = 1; \\ &amp; aT\left(\frac{n}{b}\right) + f(n), &amp; \text{if } N &gt; 1. \end{align}\right. </div>
+<p>where <span class="math math-inline">a \geq 1, b \geq 2, c &gt; 0</span>. If <span class="math math-inline">f(n) \in \Theta(n^d)</span> and <span class="math math-inline">d \geq 0</span>, then</p>
+<div class="math math-display">T(n) = \left\{ \begin{align} &amp; \Theta(n^d), &amp; \text{if } a &lt; b^d \\ &amp; \Theta(n^d\log n), &amp; \text{if } a = b^d \\ &amp; \Theta(n^{\log_b a}), &amp; \text{if } a &gt; b^d \end{align} \right.</div>
+</blockquote>
+<h3 id="2-multiplication">2. Multiplication</h3>
+<ul>
+<li>Ordinary matrix multiplication is <span class="math math-inline">\displaystyle \mathcal{O}(N^3)</span>.</li>
+<li>Recursive matrix multiplication <img alt="" src="/upload/2068b5f31dcc7958e6096881e0cee44d.png"/>By the Master Theorem, <span class="math math-inline">\displaystyle T(N)=\left\{ \begin{aligned} &amp;\Theta(1), &amp; \text{if} N=1; \\ &amp;8T\left( \frac{N}{2} \right)+\Theta(N^{2}), &amp;\text{if} N&gt;1. \end{aligned}\right.</span>, so the recursive algorithm is also <span class="math math-inline">\displaystyle \Theta(N^3)</span>.</li>
+</ul>
+<h3 id="3-strassen-algorithm">3. Strassen Algorithm</h3>
+<p>Define: <span class="math math-inline">\displaystyle {\begin{aligned}M_{1}&amp;=(A_{11}+A_{22}){\color {red}\times }(B_{11}+B_{22});\\M_{2}&amp;=(A_{21}+A_{22}){\color {red}\times }B_{11};\\M_{3}&amp;=A_{11}{\color {red}\times }(B_{12}-B_{22});\\M_{4}&amp;=A_{22}{\color {red}\times }(B_{21}-B_{11});\\M_{5}&amp;=(A_{11}+A_{12}){\color {red}\times }B_{22};\\M_{6}&amp;=(A_{21}-A_{11}){\color {red}\times }(B_{11}+B_{12});\\M_{7}&amp;=(A_{12}-A_{22}){\color {red}\times }(B_{21}+B_{22}),\\\end{aligned}}</span></p>
+<p>Then, <span class="math math-inline">\displaystyle {\begin{bmatrix}C_{11}&amp;C_{12}\\C_{21}&amp;C_{22}\end{bmatrix}}={\begin{bmatrix}M_{1}+M_{4}-M_{5}+M_{7}\quad &amp;M_{3}+M_{5}\\M_{2}+M_{4}\quad &amp;M_{1}-M_{2}+M_{3}+M_{6}\end{bmatrix}}.</span></p>
+<p>Time Complexity: <span class="math math-inline">\displaystyle O([7+o(1)]^{n})=O(N^{\log _{2}7+o(1)})\approx O(N^{2.8074})</span></p>
+<p>Strassen’s matrix multiplication hasn’t seen much use because it sacrifices memory access performance altogether.</p>
+<h2 id="winograd">Winograd</h2>
+<h3 id="1-conv1d">1. Conv1d</h3>
+<p>For a filter of length <span class="math math-inline">r</span> and output of length <span class="math math-inline">m</span> (denoted by <span class="math math-inline">F(m,r)</span>), Winograd reduces the multiplication count <span class="math math-inline">\displaystyle \mu(F(m, r))</span> from <span class="math math-inline">\displaystyle m*r</span> to <span class="math math-inline">m+r-1</span>.</p>
+<p>In general form, Winograd brings <span class="math math-inline">F(2,3)</span> down to four multiplications:</p>
+<div class="math math-display">F(2,3) = \begin{bmatrix}
+d_0 &amp; d_1 &amp; d_2 \\
+d_1 &amp; d_2 &amp; d_3
+\end{bmatrix}
+\begin{bmatrix}
+g_0 \\
+g_1 \\
+g_2
+\end{bmatrix}
+=
+\begin{bmatrix}
+m_1 + m_2 + m_3 \\
+m_2 - m_3 - m_4
+\end{bmatrix}</div>
+<p>where</p>
+<div class="math math-display">m_1 = (d_0 - d_2)g_0 \quad m_2 = \frac{(d_1 + d_2)(g_0 + g_1 + g_2)}{2}</div>
+<div class="math math-display">m_4 = (d_1 - d_3)g_2 \quad m_3 = \frac{(d_2 - d_1)(g_0 - g_1 + g_2)}{2}</div>
+<p>In matrix form, <span class="math math-inline">Y = A^T [(Gg) \odot (B^T d)]</span>.<br/>For <span class="math math-inline">F(2,3)</span>,</p>
+<div class="math math-display">B^T = \begin{bmatrix}
+1 &amp; 0 &amp; -1 &amp; 0 \\
+0 &amp; 1 &amp; 1 &amp; 0 \\
+0 &amp; -1 &amp; 1 &amp; 0 \\
+0 &amp; 1 &amp; 0 &amp; -1
+\end{bmatrix}</div>
+<div class="math math-display">G = \begin{bmatrix}
+1 &amp; 0 &amp; 0 \\
+\frac{1}{2} &amp; \frac{1}{2} &amp; \frac{1}{2} \\
+\frac{1}{2} &amp; -\frac{1}{2} &amp; \frac{1}{2} \\
+0 &amp; 0 &amp; 1
+\end{bmatrix}</div>
+<div class="math math-display">A^T = \begin{bmatrix}
+1 &amp; 1 &amp; 1 &amp; 0 \\
+0 &amp; 1 &amp; -1 &amp; -1
+\end{bmatrix}</div>
+<div class="math math-display">g = \begin{bmatrix}
+g_0 &amp; g_1 &amp; g_2
+\end{bmatrix}^T</div>
+<div class="math math-display">d = \begin{bmatrix}
+d_0 &amp; d_1 &amp; d_2 &amp; d_3
+\end{bmatrix}^T</div>
+<p>Multiplying polynomials amounts to convolving their coefficients. Convolution in one domain can be expressed as multiplication in another. <span class="math math-inline">B,G,A</span> are the matrices that transform the data into another domain, where we can perform the convolution by multiplication.</p>
+<h3 id="2-conv2d">2. Conv2d</h3>
+<p>We can tile Conv2d to turn it into Winograd Conv1d. <img alt="" src="/upload/ca81e7f08089127266dcec3ee046819e.png"/></p>
+<h3 id="3-application">3. Application</h3>
+<p>Winograd hasn’t exactly had a warm reception. A few issues:</p>
+<ul>
+<li>It isn’t entirely GPU-friendly, which limits where we can use it.</li>
+<li>Memory access performance takes a hit.</li>
+<li>Different kernels need their own <span class="math math-inline">B,G,A</span>, so we have to customize the computation.</li>
+<li>A good fit for FPGAs, less so for ASICs.</li>
+</ul>
+<h1 id="mo1-pruning">Mo1: Pruning</h1>
+<h2 id="linear-regression-optimization">Linear Regression Optimization</h2>
+<ol>
+<li>Norm: the Lp norm <span class="math math-inline">\displaystyle ||x||_{p}=\left( \sum_{i}|x_{i}|^{p} \right)^{ \frac{1}{p} }</span></li>
+<li>Linear regression<ol>
+<li>Objective (least squares): <span class="math math-inline">\displaystyle \min_{\beta}||\boldsymbol{y}-\boldsymbol{X}\boldsymbol{\beta}||^{2}_{2}</span></li>
+<li>Challenge: overfitting</li>
+<li>Training methods: local analysis <span class="math math-inline">\displaystyle S_{i}= \frac{f(x_{1}, \dots, x_{i}+\Delta x_{i}, x_{k})-f(x_{1},\dots,x_{k})}{\Delta x_{i}}</span> | least squares <span class="math math-inline">\displaystyle \boldsymbol{\beta}=(\boldsymbol{X}^{\top}\boldsymbol{X})^{-1}\boldsymbol{X}^{\top}\boldsymbol{y}</span></li>
+</ol>
+</li>
+<li>Regularization<ol>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{0}</span>-norm regularization: subject to <span class="math math-inline">\displaystyle ||\boldsymbol{\beta}||_{0}\leq \lambda</span>. Rarely used because the optimization is NP-hard.</li>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-Norm Regularization / Ridge Regression: <span class="math math-inline">\displaystyle \min_{\beta}||\boldsymbol{y}-\boldsymbol{X}\boldsymbol{\beta}||^{2}_{2}+\lambda \sum_{j=1}^{p}|\beta_{j}|^{2}</span> -&gt; <span class="math math-inline">\displaystyle \boldsymbol{\beta}=(\boldsymbol{X}^{\top}\boldsymbol{X} + \lambda \boldsymbol{I})^{-1}\boldsymbol{X}^{\top}\boldsymbol{y}</span></li>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-norm regularization / Lasso: <span class="math math-inline">\displaystyle +\lambda \sum_{j=1}^{p}|\beta_{j}|</span>. Can induce <strong>sparsity</strong>.</li>
+<li>More regularization term...: <span class="math math-inline">\displaystyle |x|^{1/2}</span> -&gt; more <strong>sparsity</strong>, but much computation cost!</li>
+</ol>
+</li>
+</ol>
+<blockquote>
+<p>Distinguish among</p>
+<ul>
+<li>Regularization</li>
+<li>Normalization</li>
+<li>Standardization</li>
+<li>Weight decay differs from <span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-norm regularization in that it acts directly on the parameters, i.e., <span class="math math-inline">\displaystyle w^\prime=w-\eta\left( \frac{ \partial L }{ \partial w } +\lambda w \right)</span>. With SGD, <span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-norm regularization and weight decay are equivalent. With Adam they aren’t.</li>
+</ul>
+<p>Pay particular attention to the following.</p>
+<ul>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-Norm Normalization / <span class="math math-inline">\displaystyle \mathscr{l}_{1}</span> Normalization: <span class="math math-inline">\displaystyle \boldsymbol{X}=\frac{\boldsymbol{X}}{\sum_{i}|x_{i}|}</span></li>
+</ul>
+</blockquote>
+<p><em>Focus</em>: <span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-norm regularization induces sparsity.</p>
+<h3 id="result-1-coordinate-descent">Result 1. Coordinate Descent</h3>
+<p>Consider optimizing just one variable <span class="math math-inline">\displaystyle \beta_{j}</span> at a time, holding all the others <span class="math math-inline">\displaystyle \beta_{-j}</span> fixed. The objective is to minimize</p>
+<div class="math math-display">Q(\beta_{j}|\boldsymbol{\beta} _{-j})=\frac{1}{2n}\sum_{i=1}^{n}\left( y_{i}-\sum _{k\neq j}x_{ij}\beta_{k}-x_{ij}\beta_{j} \right)^{2}+\lambda |\beta_{j}|+\text{Constant}</div>
+<p>Derivation omitted.</p>
+<p><em>Focus</em>: Coordinate descent with Lasso regularization can set weights exactly to zero.</p>
+<h3 id="result-2-group-lasso-l_12">Result 2. Group Lasso <span class="math math-inline">L_{1,2}</span></h3>
+<p>Split <span class="math math-inline">\boldsymbol{X}</span> into <span class="math math-inline">J</span> groups <span class="math math-inline">\boldsymbol{X}_{1}, \boldsymbol{X}_{2},\dots,\boldsymbol{X}_{J}</span>, so that <span class="math math-inline">\boldsymbol{X\beta}=\sum_{j}\boldsymbol{X}_{j}\boldsymbol{\beta}_{j}</span>. We minimize</p>
+<div class="math math-display">||\boldsymbol{y}-\sum_{j}\boldsymbol{X}_{j}\boldsymbol{\beta}_{j}||^2_{2}+\sum_{j}\lambda_{j}||\beta_{j}|| </div>
+<p><img alt="" src="/upload/903ffc1e5ddf0c62dd7d9573ea7fa139.png"/></p>
+<p>Result: the <span class="math math-inline">\mathscr{l}_2</span> norm within groups gives no sparsity, while the <span class="math math-inline">\mathscr{l}_{1}</span> norm across groups induces sparsity. We get a nice matrix that’s sparse along just one dimension (columns), making computation GPU-friendly (see Im4).</p>
+<p><em>Focus</em>: Group Lasso induces regular sparsity.</p>
+<h2 id="pruning">Pruning</h2>
+<h3 id="1-sparsity-pruning">1. Sparsity Pruning</h3>
+<ol>
+<li>Matrix approximation or <strong>Matrix Regression</strong> (model pruning or matrix optimization as a regression problem and find the best approximate matrix by minimizing reconstruction loss)</li>
+<li>Sparse DNN <img alt="" src="/upload/60663e2b8676814bea0bc2591fe4f0f9.png"/></li>
+<li>Structured Sparse DNN <em>Group lasso</em> <img alt="" src="/upload/dbafcdeae9463feb695800e8e3deb322.png"/></li>
+<li>Granularity of Sparsity: irregular -&gt; regular -&gt; more regular -&gt; fully-dense</li>
+</ol>
+<h3 id="2-channel-pruning-iccv-2017">2. Channel Pruning (ICCV 2017)</h3>
+<p>The authors formulate the objective as</p>
+<div class="math math-display">\mathop{\arg\min}\limits_{\boldsymbol{\beta},\boldsymbol{W}} \frac{1}{2n}\left|\left|\boldsymbol{Y} -\sum_{i=1}^{c}\beta_{i}\boldsymbol{X} _{i}\boldsymbol{W} _{i}^{\top}\right|\right|^{2}_{F}, \text{subject to }||\beta||_{0}\leq c </div>
+<p>The <span class="math math-inline">\mathscr{l}_0</span> problem is NP-hard, so relax <span class="math math-inline">\mathscr{l}_0</span> to <span class="math math-inline">\mathscr{l}_1</span> regularization.</p>
+<div class="math math-display">\mathop{\arg\min}\limits_{\boldsymbol{\beta},\boldsymbol{W}} \frac{1}{2n}\left|\left|\boldsymbol{Y} -\sum_{i=1}^{c}\beta_{i}\boldsymbol{X} _{i}\boldsymbol{W} _{i}^{\top}\right|\right|^{2}_{F} + \lambda ||\boldsymbol{\beta} ||_{1}</div>
+<p>This still doesn’t reduce the problem to linear regression. The authors propose alternating descent. In each iteration, optimize <span class="math math-inline">\boldsymbol{\beta}</span> and <span class="math math-inline">\boldsymbol{W}</span> in turn, holding the other fixed. At the start of pruning, initialize <span class="math math-inline">\boldsymbol{W}</span> from the trained model. There’s no L1 regularization term yet and all channels are retained. Optimize <span class="math math-inline">\boldsymbol{\beta}</span> repeatedly until <span class="math math-inline">||\boldsymbol{\beta}||_{0}\leq c</span>, then optimize <span class="math math-inline">\boldsymbol{W}</span> once.</p>
+<h1 id="im4-sparse-conv">Im4: Sparse Conv</h1>
+<p>Sparsity in convolutional layers can reduce overfitting. Usually it’s the kernels that are sparse. How do we optimize this computation? To simplify things, consider multiplying an input feature map by a column vector.</p>
+<h2 id="kernel-sparse-convolution">Kernel Sparse Convolution</h2>
+<h3 id="1-naive-implementation-1">1. Naive Implementation 1</h3>
+<pre><code class="language-cpp">for all w[i] do: {
+	if w[i] = 0 then : {
+		Continue;
+	}
+	output feature map Y &lt;- X * w[i]
+}
+</code></pre>
+<p>Problem: every step involves branch prediction. Bad for the pipeline.</p>
+<p>Improvement: <strong>Sparse Matrix Representation</strong> <img alt="" src="/upload/f623eb74451d9011f70a60ca793d3514.png"/><br/>CSR (Compressed Sparse Row) and CSC (Compressed Sparse Column) store entries in <span class="math math-inline">(x, y, v)</span> and <span class="math math-inline">(y, x, v)</span> order, respectively. Just read them directly.</p>
+<p>Problems: requires very high sparsity (roughly above 67%) and clashes somewhat with quantization.</p>
+<h3 id="2-naive-implementation-2">2. Naive Implementation 2</h3>
+<p><img alt="" src="/upload/69a0a9ab01b71df0b1ad0db0e966b475.png"/></p>
+<ul>
+<li>BAD implementation for Spatial locality</li>
+<li>Poor memory access pattern</li>
+</ul>
+<h3 id="3-sota-sparse-convolution">3. SOTA: Sparse Convolution</h3>
+<pre><code class="language-cpp">for each output channel n {
+	for j in [W.rowptr[n], W.rowptr[n+1]] {
+		off = W.colidx[j]; coeff = W.value[j]
+		for (int y = 0; y &lt; H_OUT; ++y) {
+			for (int x = 0; x &lt; W_OUT; ++x) {
+				out[n][y][x] += coeff * in[off + f(0,y,x)]
+			}
+		}
+	}
+}
+</code></pre>
+<h3 id="4-sparse-sparse-convolution">4. Sparse-Sparse Convolution</h3>
+<blockquote>
+<p>Wouldn’t recommend it.</p>
+</blockquote>
+<ul>
+<li>Efficient programming implementation required; (Improve pipeline efficiency)</li>
+<li>When sparsity(input) = 0.9, sparsity(weight) = 0.8, more than 10× speedup;</li>
+<li>Some other issues:
+<ul>
+<li>How to be compatible with pooling layer?</li>
+<li>Transform between dense &amp; sparse formats</li>
+</ul>
+</li>
+</ul>
+<h2 id="submanifold-sparse-convolution">Submanifold Sparse Convolution</h2>
+<p>A convolution designed for high-dimensional sparse data such as 3D point clouds, medical images and scientific computing data. Output positions are active only where the input is nonzero, saving redundant computation in regions of zeros. A sparse matrix goes in and a sparse matrix comes out, while the data points still get to interact.</p>
+<p>Principle: given sparse input <span class="math math-inline">X</span> (with nonzero positions <span class="math math-inline">\mathcal{S}_X</span>) and convolution kernel <span class="math math-inline">W</span>, the output <span class="math math-inline">Y</span> satisfies</p>
+<div class="math math-display">Y[p] = \sum_{k \in \mathcal{N}(p)} W[k] \cdot X[p + k] \quad \text{only if} \quad p \in \mathcal{S}_X</div>
+<p>where <span class="math math-inline">\mathcal{N}(p)</span> is the convolution window centered at <span class="math math-inline">p</span>.</p>
+<p>Implementation:</p>
+<ol>
+<li>
+<p>Spatial Hash Table</p>
+<ul>
+<li>Store the coordinates <span class="math math-inline">(x,y,z)</span> and feature values of all active (nonzero) input points.</li>
+<li>Hash function: <span class="math math-inline">h(x,y,z) = x \cdot P_1 \oplus y \cdot P_2 \oplus z \cdot P_3</span> (<span class="math math-inline">\oplus</span> denotes XOR and the <span class="math math-inline">P_i</span> are large primes).</li>
+</ul>
+</li>
+<li>
+<p>Rulebook<br/>Precompute how the convolution kernel interacts with each input point.</p>
+<pre><code class="language-python">rulebook = defaultdict(list)
+for p in non_zero_coords:      # iterate over all nonzero input points
+    for offset in kernel_offsets:  # iterate over kernel offsets
+        q = p + offset         # output position
+        if q in hash_table:    # only if q is active in the input
+            rulebook[q].append((p, offset))
+</code></pre>
+</li>
+<li>
+<p>Computation</p>
+<pre><code class="language-cpp">for each output position q in rulebook:
+    Y[q] = 0
+    for each (p, offset) in rulebook[q]:
+        Y[q] += W[offset] * X[p]  // accumulate directly
+</code></pre>
+</li>
+</ol>
+<h1 id="mo2-low-rank-decomposition">Mo2: Low Rank Decomposition</h1>
+<p>Previously we discussed one way to compress a model, introducing sparsity. Today we’ll look at another, low-rank decomposition. The idea is to factor the weight matrix <span class="math math-inline">\displaystyle W\in \mathbb{R}^{m\times n}</span> as <span class="math math-inline">\displaystyle W\approx W_{1}\times W_{2}</span>, where <span class="math math-inline">\displaystyle W_{1}\in \mathbb{R}^{m\times k},W_{2}\in \mathbb{R}^{k\times n}</span>. This can greatly reduce the amount of computation.</p>
+<h2 id="svd">SVD</h2>
+<p>Low-rank decomposition using SVD:</p>
+<div class="math math-display">\boldsymbol{A}\approx\boldsymbol{U}\boldsymbol{D} \boldsymbol{V}^{\top}</div>
+<ul>
+<li>The unique optimal decomposition, minimizing reconstruction error</li>
+<li>Multiply any two of the factors in <span class="math math-inline">\displaystyle \boldsymbol{UDV}</span> together to get a form suitable for low-rank decomposition.</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{UV}</span> have orthonormal columns, i.e., their columns are mutually orthogonal unit vectors.</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{D}</span> is diagonal.</li>
+<li>Dimensionality reduction / compression: keep the first <span class="math math-inline">k</span> singular values in <span class="math math-inline">\boldsymbol{D}</span>.</li>
+<li>Choosing <span class="math math-inline">k</span>: define the energy of a sequence of singular values as the sum of their squares. Find a <span class="math math-inline">k</span> that loses little energy.</li>
+<li>Another application: collaborative filtering to predict user preferences (users to movies).</li>
+</ul>
+<h3 id="compute-svd">Compute SVD</h3>
+<p>First find the largest (principal) eigenvalue.</p>
+<ol>
+<li>Start with a random guess for the eigenvector <span class="math math-inline">\boldsymbol{x}_{0}</span>.</li>
+<li>Iterate <span class="math math-inline">\displaystyle \boldsymbol{x}_{k+1}=\frac{\boldsymbol{M}\boldsymbol{x}_{k}}{||\boldsymbol{M}\boldsymbol{x}_{k}||}</span>.</li>
+<li>Stop when <span class="math math-inline">\displaystyle \Delta \boldsymbol{x}_{i}&lt;\boldsymbol{\varepsilon}</span>.</li>
+<li>Compute the eigenvalue by definition: <span class="math math-inline">\displaystyle \lambda=\boldsymbol{x}^{\top}\boldsymbol{M}\boldsymbol{x}</span>.</li>
+</ol>
+<p>Then find the eigenpairs with smaller eigenvalues.</p>
+<ol>
+<li>Remove the component associated with the first eigenmode <span class="math math-inline">\lambda\boldsymbol{x}</span> from the matrix <span class="math math-inline">\displaystyle \boldsymbol{M}</span>. <span class="math math-inline">\boldsymbol{M}*=\boldsymbol{M}-\lambda \boldsymbol{x}</span></li>
+<li>Find the principal eigenpair of <span class="math math-inline">\boldsymbol{M}*</span>.</li>
+<li>Repeat.</li>
+</ol>
+<p>We can compute the SVD using the method above for finding eigenpairs.</p>
+<ol>
+<li>Suppose <span class="math math-inline">\displaystyle \boldsymbol{A}=\boldsymbol{U\Sigma V}^{\top}</span>.</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}=(\boldsymbol{U\Sigma V}^{\top})^{\top}=\boldsymbol{V\Sigma U}^{\top}</span></li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}\boldsymbol{A}=\boldsymbol{V\Sigma}^{2}\boldsymbol{V}^{\top}</span>, given that <span class="math math-inline">\boldsymbol{U}^{\top}\boldsymbol{U}=\boldsymbol{I}</span> and <span class="math math-inline">\displaystyle \boldsymbol{\Sigma}^{2}</span> can be element-wise</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}\boldsymbol{AV}=\boldsymbol{V\Sigma}^{2}</span>, given that <span class="math math-inline">\boldsymbol{V}</span> is also orthonormal.</li>
+<li>So finding the eigenpairs of <span class="math math-inline">\boldsymbol{A}^{\top}\boldsymbol{A}</span> gives us <span class="math math-inline">\boldsymbol{V}\&amp;\boldsymbol{\Sigma}</span>.</li>
+<li>Similarly, the eigenpairs of <span class="math math-inline">\displaystyle \boldsymbol{AA}^{\top}</span> give us <span class="math math-inline">\boldsymbol{U}</span>.</li>
+</ol>
+<h3 id="application-to-dnn">Application to DNN</h3>
+<p>Some previous work on applying SVD to models:</p>
+<ul>
+<li>Efficient and accurate approximations of nonlinear convolutional networks (Xiangyu Zhang et al., 2015)</li>
+<li>Convolutional neural networks with low-rank regularization (Cheng Tai et al., 2016)</li>
+</ul>
+<p>Use SVD to factor a convolutional layer into two smaller consecutive convolutional layers, reducing computation.</p>
+<h2 id="matrix-regression-approach">Matrix Regression Approach</h2>
+<p>SVD solves matrix approximation perfectly. Unfortunately, matrix approximation is an imperfect problem for our purposes. What we’d really like to do is regression. Enter Proposed Unified Regression (“A Unified Approximation Framework for Non-Linear Deep Neural Networks,” Yuzhe Ma et al., 2019). <img alt="" src="/upload/528741897aae06d8ce517ed1a446f621.png"/><br/><span class="math math-inline">\min_{\boldsymbol{A},\boldsymbol{B}}\sum_{i=1}^{N}||\boldsymbol{Y}_{i}-\sigma((\boldsymbol{A}+\boldsymbol{B})\boldsymbol{X}_{i})||_{F}, \quad \text{s.t. }||\boldsymbol{A}||_{0}\leq S, \text{rank}(\boldsymbol{B})\leq L.</span></p>
+<ul>
+<li>
+<p>Change the regression objective from optimizing <span class="math math-inline">\boldsymbol{W}\boldsymbol{X}</span> to optimizing <span class="math math-inline">\text{ReLU}(\boldsymbol{WX})</span>.</p>
+</li>
+<li>
+<p>Combine low-rank decomposition with compression through sparsity.</p>
+</li>
+<li>
+<p>Still NP-hard, and we’re looking at just one layer, optimizing one layer at a time (a local optimum).</p>
+</li>
+<li>
+<p>Relaxation: <span class="math math-inline">\displaystyle\min_{\boldsymbol{A},\boldsymbol{B}}\sum_{i=1}^{N}||\boldsymbol{Y}_{i}-\sigma((\boldsymbol{A}+\boldsymbol{B})\boldsymbol{X}_{i})||_{F}^{2}+\lambda_{1}||\boldsymbol{A}||_{2,1}+\lambda_{2}||\boldsymbol{B}||_{*}</span> (here <span class="math math-inline">*</span> denotes the nuclear norm, the sum of the singular values of a matrix. It’s convex and easy to optimize.)</p>
+</li>
+</ul>
+<h3 id="admm">ADMM</h3>
+<p>The Alternating Direction Method of Multipliers (ADMM) approaches the optimum of a complex problem by splitting it into subproblems, alternating between them and updating the variables. Given the optimization problem <span class="math math-inline">\min_{x, z} f(x) + g(z) \quad \text{s.t.} \quad Ax + Bz = c</span>, ADMM rewrites it as <span class="math math-inline">L_\rho(x, z, y) = f(x) + g(z) + y^T(Ax + Bz - c) + \frac{\rho}{2}|Ax + Bz - c|_2^2</span>, where <span class="math math-inline">y</span> is the Lagrange multiplier and <span class="math math-inline">\rho &gt; 0</span> is the penalty parameter. Then iterate as follows.</p>
+<ol>
+<li>Update <span class="math math-inline">x</span>: hold <span class="math math-inline">z</span> and <span class="math math-inline">y</span> fixed and minimize <span class="math math-inline">L_\rho</span> with respect to <span class="math math-inline">x</span>. <span class="math math-inline">x^{k+1} = \arg\min_x \left(f(x) + \frac{\rho}{2}|Ax + Bz^k - c + \frac{y^k}{\rho}|_2^2\right)</span></li>
+<li>Update <span class="math math-inline">z</span>: hold <span class="math math-inline">x</span> and <span class="math math-inline">y</span> fixed and minimize <span class="math math-inline">L_\rho</span> with respect to <span class="math math-inline">z</span>. <span class="math math-inline">z^{k+1} = \arg\min_z \left(g(z) + \frac{\rho}{2}|Ax^{k+1} + Bz - c + \frac{y^k}{\rho}|_2^2\right)</span></li>
+<li>Update the Lagrange multiplier <span class="math math-inline">y</span>: <span class="math math-inline">y^{k+1} = y^k + \rho (Ax^{k+1} + Bz^{k+1} - c)</span><br/>ADMM works well on the relaxed optimization problem above.</li>
+</ol>
+<h2 id="tensor-decomposition">Tensor Decomposition</h2>
+<blockquote>
+<p>Skip duplication and decompose the tensor itself directly.</p>
+</blockquote>
+<p>Two methods:<br/><img alt="" src="/upload/a5d5025661fdf0486a769b1bf326b7dc.png"/></p>
+<h1 id="mo3-quantization">Mo3: Quantization</h1>
+<h2 id="fixed-point-number">Fixed-Point Number</h2>
+<ul>
+<li>On floating-point storage:<ul>
+<li>
+<ol>
+<li>We need three components.</li>
+</ol>
+</li>
+<li>
+<ol start="2">
+<li>We need a normalized form: mantissa in <span class="math math-inline">[1,R)</span> for base <span class="math math-inline">R</span>.</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>IEEE Standard 754 (Sign, Expo, Mantissa)
+<ul>
+<li>float32: 1, 8, 23</li>
+<li>float64:1, 11, 52</li>
+<li>The actual exponent is the stored value <span class="math math-inline">-127</span>, giving a range of <span class="math math-inline">[-127,128]</span>.</li>
+</ul>
+</li>
+</ul>
+<h2 id="quantization-overview">Quantization Overview</h2>
+<ol>
+<li>Quantization maps parameters via <span class="math math-inline">\displaystyle Q(r)=\text{Int}\left( \frac{r}{S} \right)-Z</span>. We map the result back using <span class="math math-inline">\displaystyle \hat{r}=S(Q(r)+Z)</span>. Depending on the granularity, we choose <span class="math math-inline">S</span> and <span class="math math-inline">Z</span> per layer, per group or per channel.</li>
+<li>Quantization should line up with bytes. For example, 8-bit quantization stores one number in exactly one byte. With 5, 7 or 9 bits, the values don’t line up with how memory is addressed, which gets pretty ridiculous without a custom FPGA.</li>
+<li>uniform vs. non-uniform
+<ol>
+<li>Uniform: for normally distributed data, the bins are unbalanced.</li>
+<li>Non-uniform: more complicated, but can balance the bins.</li>
+</ol>
+</li>
+<li>sysmetric vs. asymmetric (if <span class="math math-inline">Z=0</span>)
+<ol>
+<li>Symmetric quantization can save three quarters of the multiplications.</li>
+<li>Do we really need bias? No!</li>
+</ol>
+</li>
+<li>quantization-aware training (QAT) vs. post-training quantization (PTQ)
+<ol>
+<li>Key difference: Model parameters fixed/unfixed.</li>
+</ol>
+</li>
+<li>Minimum quantized value: −127 (symmetric) vs. −128 (making every bit count).<ol>
+<li>−128: in one example, truncation during quantization and dequantization introduces a bias of −0.00853, which accumulates and heads straight for <span class="math math-inline">-\infty</span>.</li>
+<li>-127: good</li>
+</ol>
+</li>
+</ol>
+<h1 id="mo4-bnn">Mo4: BNN</h1>
+<p>A binary neural network quantizes the model to <span class="math math-inline">\{-1,+1\}</span>. A ternary neural network uses 2 bits to quantize it to <span class="math math-inline">\{-1,0,+1\}</span>, keeping three values for symmetry and sparsity.</p>
+<p>Advantages:</p>
+<ol>
+<li>Multiplication turns into simple XOR/XNOR gates. No more ALU multiplier or the large time cost that comes with it.</li>
+<li>Going from <span class="math math-inline">\mathbb{R}\times \mathbb{R}</span> to <span class="math math-inline">\mathbb{R}\times \mathbb{B}</span> already eliminates the multiplier, with gains of ~32× in memory and ~2× in compute. With <span class="math math-inline">\mathbb{B}\times \mathbb{B}</span>, all we need is an XNOR gate, for a ~58× compute gain.</li>
+</ol>
+<h2 id="minimize-quantization-error">Minimize Quantization Error</h2>
+<blockquote>
+<p>XNOR-NET: Imagenet classification using binary convolutional neural networks (Mohammad Rastegari et rl., 2016)</p>
+</blockquote>
+<h3 id="1-mathbbrtimes-mathbbb">1. <span class="math math-inline">\mathbb{R}\times \mathbb{B}</span></h3>
+<p>As in our earlier discussion of matrix approximation and matrix regression, what we’d like to optimize in quantization is</p>
+<div class="math math-display">\text{Minimize} \quad |\boldsymbol{X}\odot\boldsymbol{W}-\boldsymbol{X}\odot\boldsymbol{W}_{bin}|</div>
+<p>rather than minimizing <span class="math math-inline">|\boldsymbol{W}-\boldsymbol{W}_{bin}|</span>. For the latter, a naive idea is simply to set <span class="math math-inline">\boldsymbol{W}_{bin}=\text{sign}(\boldsymbol{W})</span>. The <span class="math math-inline">\mathscr{l}_{1}</span>-norm error then reaches ~0.75. Interestingly, if we introduce a scale factor <span class="math math-inline">\alpha</span> and formulate the problem as <span class="math math-inline">\displaystyle \arg\min_{\boldsymbol{W}_{B},\alpha}||\boldsymbol{W}-\alpha \boldsymbol{W}_{B}||_{2}^{2}</span>, it has a closed-form solution <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W}), \text{when} \quad \alpha=\frac{1}{n}||\boldsymbol{W}||_{1}</span>.</p>
+<blockquote>
+<p>[!NOTE] Derivation<br/>Let <span class="math math-inline">J(\boldsymbol{B},\alpha)=||\boldsymbol{W}-\alpha \boldsymbol{B}||_{2}</span>. We need to solve <span class="math math-inline">\displaystyle \alpha^{*},\boldsymbol{B}^{*}=\arg\min_{\alpha,\boldsymbol{B}}J(\boldsymbol{B},\alpha)</span>.<br/>Expanding gives <span class="math math-inline">\displaystyle J(\boldsymbol{B},\alpha)=\alpha^{2}\boldsymbol{B}^{\top}\boldsymbol{B}-2\alpha \boldsymbol{W}^{\top}\boldsymbol{B}+\boldsymbol{W}^{\top}\boldsymbol{W}</span>, since <span class="math math-inline">\displaystyle \boldsymbol{B}\in\{-1, +1\}^{n}</span>. So <span class="math math-inline">\displaystyle \boldsymbol{W}^{\top}\boldsymbol{W}</span> and <span class="math math-inline">\displaystyle \boldsymbol{B}^{\top}\boldsymbol{B}=n</span> are both constant! The problem reduces to <span class="math math-inline">\displaystyle \boldsymbol{B}^{*}=\arg\max_{\boldsymbol{B}}\boldsymbol{W}^{\top}\boldsymbol{B}</span>. The locally and globally optimal choice is <span class="math math-inline">\boldsymbol{B}_{i}=+1</span> if <span class="math math-inline">\boldsymbol{W}_{i}\geq{0}</span> and <span class="math math-inline">\boldsymbol{B}_{i}=-1</span> if <span class="math math-inline">\boldsymbol{W}_{i}&lt;0</span>. In other words, <span class="math math-inline">\displaystyle \boldsymbol{B}^{*}=\text{sign}(\boldsymbol{W})</span>. Setting <span class="math math-inline">\displaystyle \frac{ \partial J }{ \partial \alpha }=0</span> gives <span class="math math-inline">\displaystyle \alpha^{*}=\frac{\boldsymbol{W}^{\top}\boldsymbol{B}^{*}}{n}=\frac{\boldsymbol{W}^{\top}\text{sign}(\boldsymbol{W})}{n}=\frac{\sum|\boldsymbol{W}_{i}|}{n}=\frac{1}{n}||\boldsymbol{W}||_{1}</span>.</p>
+</blockquote>
+<p>Quantization-aware training based on this principle works as follows.</p>
+<ol>
+<li>Randomly initialize the weights <span class="math math-inline">\displaystyle \boldsymbol{W}</span>.</li>
+<li>Compute the quantized weights <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W})</span>, <span class="math math-inline">\displaystyle \alpha=\frac{||\boldsymbol{W}||_{1}}{n}</span>.</li>
+<li>Assuming <span class="math math-inline">\displaystyle \boldsymbol{W}=\alpha \boldsymbol{W}_{B}</span>, compute the loss gradient <span class="math math-inline">\displaystyle \frac{ \partial C }{ \partial \boldsymbol{W} }</span> and update <span class="math math-inline">\displaystyle \boldsymbol{W}=\boldsymbol{W}-\frac{ \partial C }{ \partial \boldsymbol{W} }</span>.</li>
+<li>Go back to step 2.</li>
+</ol>
+<p>The performance drop from full precision is very small.</p>
+<h3 id="2-mathbbbtimes-mathbbb">2. <span class="math math-inline">\mathbb{B}\times \mathbb{B}</span></h3>
+<p>Now assume <span class="math math-inline">\displaystyle \boldsymbol{X}\odot\boldsymbol{W}\approx \beta \boldsymbol{X}_{B}\odot\alpha \boldsymbol{W}_{B}</span> and minimize the error. Exactly the same procedure gives <span class="math math-inline">\displaystyle \boldsymbol{X}_{B}=\text{sign}(\boldsymbol{X})</span>, <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W})</span>.</p>
+<h2 id="accurate-binary-cnn">Accurate Binary CNN</h2>
+<p>One way to implement 3-bit quantization is to store the 3-bit values <strong>vertically</strong>, so everything lines up regardless. But we have to overload addition and multiplication, which may cost some performance. Or we could implement a fully customized 3-bit operation on an FPGA.</p>
+<h1 id="mo5-knowledge-distillation">Mo5: Knowledge Distillation</h1>
+<h2 id="distillation">Distillation</h2>
+<ol>
+<li>We learn from the world in more ways than just ground truth, positive and negative examples, or masked data. From birth, a baby takes in all kinds of information from the world. That’s why transfer learning and distillation are always needed to improve a model’s understanding of different kinds of data.</li>
+<li>Given the low-rank hypothesis for images, we want to apply various permutations to an image to make sure the model extracts useful information. This also helps us understand how to learn genuinely useful features during distillation.</li>
+<li>Knowledge distillation minimizes the KL divergence (Kullback–Leibler divergence) between the teacher and student networks. Define <span class="math math-inline">\displaystyle D_{\text{KL}}=\sum_{x\in \mathscr{X}}P(x)\log\left( \frac{P(x)}{Q(x)} \right)</span>. We can derive an equivalent objective, minimizing the KD loss <span class="math math-inline">\mathscr{L}_{\text{KD}}=-\sum_{i=1}^{N}p(\boldsymbol{x} _{i})\log(q(\boldsymbol{x} _{i}))</span>, where <span class="math math-inline">p(\boldsymbol{x} _{i})=\frac{\exp\left( \frac{\boldsymbol{v}_{i}}{\tau} \right)}{\sum_{j=1}^{C}\exp\left(\frac{\boldsymbol{v}_{j}}{\tau} \right)}, q(\boldsymbol{x} _{i})=\frac{\exp\left( \frac{\boldsymbol{z}_{i}}{\tau} \right)}{\sum_{j=1}^{C}\exp\left( \frac{\boldsymbol{z}_{j}}{\tau} \right)}</span>. Here <span class="math math-inline">\tau</span> is the temperature and <span class="math math-inline">C</span> is the number of classes. In short, <span class="math math-inline">\mathop{\arg\min}_{\theta}\mathscr{L}_{\text{KD}} = \mathop{\arg\min}_{\theta}\mathscr{L}_{\text{KL}}</span>.</li>
+</ol>
+<h2 id="knowledge-modeling">Knowledge Modeling</h2>
+<ol>
+<li>Response-Based Knowledge:<br/>
+Data -&gt; Teacher -&gt; Logits -&gt;<br/>
+Data -&gt; Student -&gt; Logits -&gt;<br/>
+<strong>Distillation Loss</strong></li>
+<li>Feature-based knowledge: use a similarity measure <span class="math math-inline">\mathscr{L}_{F}</span> and apply a transformation when the teacher’s and student’s feature shapes differ. The problem becomes <span class="math math-inline">\displaystyle L_{FeaD}(f_{t}(x)),f_{s}(x))=\mathscr{L}_{F}(\phi_{t}(f_{t}(x)), \phi_{s}(f_{s}(x)))</span>.</li>
+<li>Relation-based knowledge: we try to measure how similar the relationships between certain intermediate layers are. The formulation is <span class="math math-inline">\displaystyle L_{\mathrm{RelD}}(f_{t},f_{s})=\mathscr{L}_{R}(\Phi_{t}(\dot{f_{t}},\hat{f_{t}}),\Phi_{s}(\dot{f_{s}},\hat{f_{s}}))</span>.</li>
+</ol>
+<h2 id="distill-method">Distill Method</h2>
+<ol>
+<li>Online/Offline Distillation</li>
+<li>Self-distillation (pretty far-fetched)</li>
+<li>Ensemble KD</li>
+<li>Data Free KD</li>
+</ol>
+<h1 id="mo6-network-architecture-search">Mo6: Network Architecture Search</h1>
+<p>The main things to consider in NAS are</p>
+<ul>
+<li>Constraints on the search space (we don’t want it spitting out all sorts of bizarre architectures)</li>
+<li>Evaluation metrics (in particular, include FLOPs and parameter counts alongside task metrics)</li>
+</ul>
+<h2 id="1-optimization">1. Optimization</h2>
+<p>A natural idea is to treat NAS as hyperparameter optimization. The hyperparameters include (1) hidden state dimensions, (2) operations, (3) how to combine them and (4) cell parameters. In 2017, Google used reinforcement learning to optimize them (because it’s nondifferentiable!). An RNN controller proposes hyperparameters, which are used to train a child network. Its task metric goes back to the RNN controller as a reward for the update. The formulation is</p>
+<div class="math math-display">\left\{\begin{aligned}
+&amp; J(\theta_{c})=E_{P(a_{1:T};\theta_{c})}[R] \\
+&amp; \nabla _{\theta _{c}}J(\theta_{c})=\sum_{t=1}^{T}E_{P(a_{1:T};\theta_{c})}[\nabla_{\theta_{c}}\log P(a_{t}|a_{t-1};\theta_{c})R] \\
+&amp; \frac{1}{m}\sum_{k=1}^{m}\sum_{t=1}^{T}\nabla_{\theta_{c}}\log P(a_{t}|a_{(t-1):1};\theta_{c})(R_{k}-b)
+\end{aligned}\right.</div>
+<p>It used a huge amount of resources and the results were just so-so.</p>
+<p>In 2017, Real, Moore et al. proposed mutation steps such as adding, changing or removing a layer, using an evolutionary algorithm to optimize the architecture.</p>
+<p>Bayesian Optimization <em>...</em></p>
+<h2 id="2-differentiable-search">2. Differentiable Search</h2>
+<p>How do we relax the search space to make it continuous? Assume there’s a weighted edge between each pair of layers. Optimize the weights, then binarize them. The bilevel optimization is formulated as</p>
+<div class="math math-display">\min_{\alpha}\mathcal{L}_{val}(w^{*}(\alpha), \alpha), \quad\text{s.t.} \quad w^{*}(\alpha)=\mathop{\arg\min}_{w}\space\mathcal{L}_{train}(w,\alpha)</div>
+<p>NAS matters less these days. Brute force works wonders, and model performance now depends mostly on data quality.</p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script>
+</div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="Back to top" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="Search" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="Toggle theme" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>HPCGame@2026 Writeup - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="这是我参加 PKU HPCGame@2026 的题解。 A. 签到 见到代码的形式猜测程序输出自己，于是 copy 了代码提交 :D B. 小北问答-超速版 Q1 Amdahl's Law 指出固定负载下加速比为 \displaystyle \frac {W_{s}+W_{p}}{W_{s}+{\f" name="description"/><!-- plugin-shiki start -->
+
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+
+
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+
+
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+
+
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+
+<link href="https://chiangfish.github.io/en/archives/e3GKD5Yo/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/e3GKD5Yo/" hreflang="zh-CN" rel="alternate"/><link href="https://chiangfish.github.io/archives/e3GKD5Yo/" rel="canonical"/><script defer="" src="/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="站点导航" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/">文章</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/tags/">标签</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/categories/">分类</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/en/archives/e3GKD5Yo/" hreflang="en" lang="en">EN</a></li></ul></nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="019d3caa-7f50-760a-a575-80cffaad0b82">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="返回" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>HPCGame@2026 Writeup</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-03-30">2026-03-30</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">目录</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="目录" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div> 
+<p>这是我参加 PKU HPCGame@2026 的题解。</p>
+<h2 id="a-签到">A. 签到</h2>
+<p>见到代码的形式猜测程序输出自己，于是 copy 了代码提交 :D</p>
+<h2 id="b-小北问答-超速版">B. 小北问答-超速版</h2>
+<p><strong>Q1</strong><br/>
+Amdahl's Law 指出固定负载下加速比为 <span class="math math-inline">\displaystyle \frac {W_{s}+W_{p}}{W_{s}+{\frac {W_{p}}{p}}}</span>，其中 <span class="math math-inline">\displaystyle W_{s},W_{p}</span> 分别表示问题规模的串行分量和并行分量，从而最大加速比极限是 <span class="math math-inline">\displaystyle \frac{W_{s}+W_{p}}{W_{s}}=10</span>；Gustafson's Law 指出固定处理器数量下加速比为 <span class="math math-inline">\displaystyle W_{s}+W_{p}N</span>，从而该系统加速比为 <span class="math math-inline">9.1</span></p>
+<p><strong>Q2</strong><br/>
+在 OpenMP 中，除非显式指定，否则在并行区域外声明的变量默认为 shared，每个线程访问的是同一个 <code>sum</code> 变量；OpenMP 不会自动为 <code>sum</code> 添加原子操作，存在数据竞争，结果不确定。</p>
+<p><strong>Q3</strong><br/>
+BF16 使用 1 位 sign，8 位 exponent，7 位 mantissa；NVFP4 使用 E2M1</p>
+<p><strong>Q4</strong><br/>
+在 <a href="https://xflops.sjtu.edu.cn/hpc-start-guide/parallel-computing/mpi/">https://xflops.sjtu.edu.cn/hpc-start-guide/parallel-computing/mpi/</a> 学习了 MPI 的常见 api：</p>
+<ul>
+<li>All-gather 操作将每个进程的消息拼接后放到到每个处理器上，它的对偶操作是 Reduce-scatter <code>MPI_Allgather(&amp;local_val, 1, MPI_INT, recv_buf, 1, MPI_INT, MPI_COMM_WORLD);</code></li>
+<li>笛卡尔拓扑将进程排列为规则的网格 <code>MPI_Cart_create(MPI_COMM_WORLD, 2, dims, periods, 1, &amp;comm_cart);</code></li>
+</ul>
+<p><strong>Q5</strong><br/>
+查看 <a href="https://github.com/NVIDIA/nccl">https://github.com/NVIDIA/nccl</a> (version 2.28.9) 的 nccl/src/graph/tuning.cc, L149 检查到 NVLink, Tree, LL 下 hwLatencies 取值为 0.6 µs</p>
+<p><strong>Q6</strong><br/>
+<a href="https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/">https://developer.nvidia.com/blog/doubling-all2all-performance-with-nvidia-collective-communication-library-2-12/</a> 提到</p>
+<ul>
+<li>NCCL 2.12 引入的新功能称为 PXN，PCI×NVLink，因为它使 GPU 能够通过 NVLink 再通过 PCI 与节点上的网卡通信。</li>
+<li>In the topology in Figure 1, NIC-0 from each DGX system is connected to the same leaf switch (L0), NIC-1s are connected to the same leaf switch (L1), and so on. Such a design is often called <em>rail-optimized</em>. Rail-optimized network topology helps maximize all-reduce performance while minimizing network interference between flows. It can also reduce the cost of the network by having lighter connections between rails.</li>
+</ul>
+<p><a href="https://arxiv.org/abs/2307.12169">https://arxiv.org/abs/2307.12169</a> 提到</p>
+<ul>
+<li>在 HB 域内，互连需要支持大量的 any-to-any 通信，以训练不同的 LLMs</li>
+<li>跨 HB 域通信仅发生在具有相同 rank 的 GPU 之间（即同一 rail 上的 GPU）</li>
+</ul>
+<p><strong>Q7</strong></p>
+<ul>
+<li>cp.async 的数据本身也不经过寄存器；</li>
+<li>通常只需要一个线程发起 TMA 操作，不需要所有参与的线程都执行相同的指令；</li>
+</ul>
+<p><strong>Q8</strong><br/>
+考虑 non-embedding 部分，单层参数量</p>
+<div class="math math-display">\begin{align}
+P &amp; =L(\text{Attn}+\text{FFN}) \\
+ &amp; =L(W_{o}+W_{q}+W_{k}+W_{v}+h\times 4h+4h\times h) \\
+ &amp; =32\times12h^{2}
+\end{align}</div>
+<p>FP16 下，梯度大小 <span class="math math-inline">M_{grad}=P\times 2\text{byte}= 32\times 12h^{2}\times 2 \text{ byte}</span></p>
+<ul>
+<li>Data parallel 下 ring all-reduce 时每张卡的发送量为 <span class="math math-inline">\displaystyle M_{grad}\times \frac{3}{4}\times 2 = 18 \text{ GB}</span></li>
+<li>Pipeline parallel 下每张卡的发送量为 <span class="math math-inline">\displaystyle 2\text{tensorSize}=2BSh \times 2\text{ byte}=1\text{ GB}</span></li>
+<li>Tensor parallel 下每张卡的发送量为 <span class="math math-inline">\displaystyle 32\text{ layers}\times 4\text{ ops/layer} \times BSh \times 2\text{ byte} = 96 \text{ GB}</span></li>
+</ul>
+<p><strong>Q9</strong><br/>
+<a href="https://arxiv.org/abs/2506.12708">Serving Large Language Models on Huawei CloudMatrix384</a> 提到<br/>
+<img alt="" src="/upload/741f49edcc816f66f8a0031af1a1a4d4.png"/><br/>
+<img alt="" src="/upload/780364d4833282623336a8028e0008a5.png"/></p>
+<p>于是所求的系统级聚合带宽</p>
+<div class="math math-display">336 \text{ L1 Switches} \times 16 \text{ links/switch} \times 28 \text{ GB/s/link} = 150528 \text{ GB/s}</div>
+<p><strong>Q10</strong></p>
+<ul>
+<li>Loop 3 中，<code>k</code> 从 0 增加到 63 访问 <code>B[k][j]</code>，由于矩阵是行优先存储的，访问 <code>B[k][j]</code> 和 <code>B[k+1][j]</code> 的地址差值 = RowWidth × ElementSize = 512 Bytes</li>
+<li>这个 Stride &gt;&gt; Cache Line，所以完全没有空间局部性</li>
+<li>地址映射到 Set 的跨度是 <span class="math math-inline">\displaystyle \frac{512}{64}=8</span>，这样每次访问都跳过整个 Cache Line，从而 Cache Miss Rate = 100%</li>
+<li>分成 8x8 之后正好每行 8 个 double 占一个 Cache Line，8 行数据索引分别是 <span class="math math-inline">\displaystyle S+8i, i=0,1,\dots,7</span>，mod 64 互不相同，所以不会发生自我冲突</li>
+</ul>
+<h2 id="c-ticker">C. Ticker</h2>
+<p>修改一行 <code>struct alignas(64) Candle {</code> 即可。原先四个变量共计 32 Byte，鲲鹏 920 一个 L1 Cache 大小是 64 Byte，<img alt="" src="/upload/2c6f454cdf459180e6ead0a2151c1700.png"/>导致两个线程共用一个 Cache Line；线程 0 修改 <code>candles[0]</code> 时，它需要独占该缓存行的所有权，导致线程 1 持有的同一个缓存行副本失效，线程 1 必须重新从内存或 L3 读取数据才能写入 <code>candles[1]</code>。</p>
+<h2 id="d-hyperlane-hopper">D. Hyperlane Hopper</h2>
+<p>本题要求一个并行单源最短路算法，我首先按照 Gemini 大人的指示实现了一个不含轻/重边的简化 <span class="math math-inline">\Delta</span>-Stepping 算法，结果可以通过部分测试点的部分分。后来进行了一些无关痛痒的修改，包括使用 CSR 存图，连续内存提高缓存命中率，并行建图，循环复用桶之类的——这使得从部分测试点的部分分到拿到了部分测试点的全部分（过去了两个月已经不太记得了...）。继续实现一个标准的带轻边/重边 <span class="math math-inline">\Delta</span>-Stepping，惊讶地发现它额外通过了一个 <span class="math math-inline">n&gt;10^{6}</span> 的测试点；无耻地特判合并这两种情况，就只剩下 <span class="math math-inline">n=10^{5},m=2\times 10^{5}</span> 这种情形没有解决了。</p>
+<p>分析指出对于 <span class="math math-inline">\displaystyle \frac{n}{m}=2</span> 这样的稀疏图，<span class="math math-inline">\Delta</span>-Stepping 会带来额外开销，于是对这个情况再特判了一个并行 SPFA 通过了这个测试点。</p>
+<blockquote>
+<p>很不优雅的方案，很好奇官方解答。</p>
+</blockquote>
+<h2 id="e-哪里爆了">E. 哪里爆了</h2>
+<p>到底哪里爆了！一路跟着 <code>ssyrk_direct_alpha_beta_arm64_sme1.c</code> 走到 <code>ssyrk_direct_sme1_2VLx2VL()</code>，<code>ssyrk_direct_sme1_2VLx2VL</code>，中间似乎有一个地方直接把 impl. 导向了其他地方而非 ssyrk 的真正实验。修复这一点后，</p>
+<p>把这个 <code>sstrk</code> kernel 喂给 ChatGPT，它告诉我 <code>ssyrk_direct_sme1_2VLx2VL</code> 错误地只处理了「方阵且 stride 等于维度」的最简情况而没有处理 stride 逻辑。具体地，代码直接规定 <code>const uint64_t ldc = n;</code>，这导致不管实际上传入什么 stride，内部都直接用 <code>n</code> 作为行步长。修复方法是把 stride 真正传进去，调整 <code>ssyrk_direct_sme1_2VLx2VL</code> 实际采用的 <code>kernel_2x2</code> 把 stride 真的传进去，这样再相同地调整 <code>ssyr2k</code> 就解决了。</p>
+<blockquote>
+<p>出题人似乎指出问题并不处在这里，而是一个更简单的地方...很好奇官方解答。</p>
+</blockquote>
+<h2 id="f-小北买文具">F. 小北买文具</h2>
+<p>本题要求使用 PLU 分解求解一个线性方程组 <span class="math math-inline">Ax=b</span>，应该是比较经典的问题。题目介绍了分块 PLU 分解每次处理一个 <code>BLOCK_SIZE</code> 宽的面板，</p>
+<ol>
+<li>把 <span class="math math-inline">[A_{11};A_{21}]</span> 这一列面板复制到 buffer 里做局部分解得到 <span class="math math-inline">P_{1},L_{11},U_{11}</span>，再把行交换同步回整行</li>
+<li>解 <span class="math math-inline">U_{12}=L_{11}^{-1}A_{12}</span></li>
+<li>更新 <span class="math math-inline">\displaystyle A_{22}\longleftarrow A_{22}-L_{21}U_{12}</span></li>
+</ol>
+<p>这样会更加 cache 友好。此外，对分块 PLU 做了如下 trick 优化</p>
+<ul>
+<li>声明连续的内存做局部分解</li>
+<li><code>getrf_panel_compact</code> 直接在 <code>panel_buffer</code> 上按紧凑行步长 <code>jb</code> 索引</li>
+<li><code>#pragma omp simd</code> OpenMP 并行化外层行循环</li>
+<li><span class="math math-inline">U_{12}</span> 的求解也一致地并行化列循环</li>
+<li>三角求解时先按 ipiv 做在块内串行递推，再把已解出的块并行更新后续行</li>
+</ul>
+<p>理清思路后把计划交给 Gemini 做实验，就完成了这题。</p>
+<h2 id="g-显存不足">G. 显存不足</h2>
+<p>这题对我产生了一天一夜的折磨——本题希望我们在一张显存为 48GB 的 AMD W7800 GPU 运行 <code>BF16</code> 精度的 <code>Qwen3-32B</code> 模型的 prefill，禁止使用量化和剪枝，并有一定的性能要求。题意大概是希望我实现一个 Offload 技术。</p>
+<h4 id="offload">Offload</h4>
+<p>以 BF16 加载 Qwen-32B，模型权重大小大约是 32B * sizeof(BF16) ~= 64GB；题目给出 100 条长度为 2048 tokens 的文本，KV Cache 是 2 x 64 layers x 8 heads x 128 dims x 2 bytes = 256 KB per token，这样 KV Cache 是 0.5GB；activation 大约也占据 0.5GB，这样整个显存占用就遗憾地来到 65GB。为了让 48GB 的 w7800 能跑起来，我们把 64GB 的模型权重拆成 <span class="math math-inline">N</span> 部分卸载到内存上，只在推理到对应层时把对应的权重加载到显存里以降低显存需求。我们应用了 offload，在我的本地测试环境调整了大致的参数 <span class="math math-inline">N</span> 使得显存占用尚可（一张 24GB 的 4090，使用 Qwen-8B 做实验），这导致性能不满足需求——</p>
+<h4 id="sequence-packing">Sequence packing</h4>
+<p>出于无关紧要的（后来发现是致命的）失误，我没有注意到测试集所有的文本长度相同，因此我决定使用 sequence packing 合并 batch 来提高推理效率。传统情况下，当处理长短不一的文本时，为了保持一致的输入尺寸一致，要使用大量无意义的 padding token 把文本填充为统一长度，这样才能进行矩阵运算，这浪费了一部分算力。于是，sequence packing 决定将多个较短的序列拼接成一个较长的序列再输入模型，来避免了珍贵的算力被用来算 padding。这要求我们手动构建一个分块的 4-dims attention mask 并调用 <code>flash_attn_varlen_func</code> 来手动传入 causal mask。应用了如上两个策略后，我在本地实现了正确的 loss 计算结果并愉快地跑到了 ~16s，远低于 75s 性能要求，大胆提交！</p>
+<h4 id="错误的结果">错误的结果</h4>
+<pre><code>Line 1: got=12.875000, expect=1.084397, rel_error=10.873 (&gt;0.05)
+</code></pre>
+<p>神秘的是我的代码在评测机上会计算出错误的 loss。我花费一个晚上排除了 flash-attn 版本、torch 版本之类的毛病，并在当天夜间把目光投向了种种无关的事情之后终于盯上了 ROCm。线索：令 <span class="math math-inline">B=9</span> 合并 batch，在评测机上的前 99 个测试点错误而最后 1 个测试点正确。调整涉及到合并 batch 的各种代码，直到我们要求 <code>flash_attn_varlen_func</code> 使用 ref 实现</p>
+<pre><code>os.environ["FLASH_ATTENTION_TRITON_AMD_REF"] = "1"
+</code></pre>
+<p>结果则回归正确。进一步检查 <a href="https://github.com/Dao-AILab/flash-attention">https://github.com/Dao-AILab/flash-attention</a> ，很无语地发现 <code>flash_attn_varlen_func</code> 的 ROCm 实现存在一个传参错误。<br/>
+<img alt="" src="/upload/6bbca84860921711792004a83f4ff5c0.png"/></p>
+<p>使用 thd layout 时，<code>o_strides</code> 是三维的<br/>
+<img alt="" src="/upload/42bee0c89d77c61737ac27df3ba34d61.png"/></p>
+<p>展开 <code>o_strides</code> 传参<br/>
+<img alt="" src="/upload/b5dc5ed25ad9ef16e286df795af65c4e.png"/></p>
+<p>但接收参数时只处理了 <code>o_strides</code> 为四维的情况，这导致在 AMD 显卡上使用 flash attention 计算 thd 布局的序列计算错误。<br/>
+<img alt="" src="/upload/52905073cfbe4e7e783cddd626656eb1.png"/></p>
+<p>看来当初使用 bshd layout 就不会受此一难。提交强制使用 ref 实现的 <code>flash_attn_varlen_func</code> 获得 99.81 分，就没有再管这题。</p>
+<blockquote>
+<p>排不到的 w7800 (╥﹏╥)</p>
+</blockquote>
+<h2 id="h-流水排排乐">H. 流水排排乐</h2>
+<p>本题因为极其完善的 infrastructure 所以直接被 Gemini 秒了...给出的做法如下：</p>
+<p>题目给出了一个 KDT-TPU 体系结构。对于任务 1:</p>
+<ul>
+<li>设置 a0, b0, c0, a1, b1, c1 双缓冲</li>
+<li>每段 50 cycles 中两个区域内必有一者在 load，一者在 add</li>
+<li>设置 BLOCK_SIZE = 5376，虽然 VXM 浪费了 8 个 cycles 但是条件比较宽松从而通过</li>
+</ul>
+<p>对于任务 2:</p>
+<ul>
+<li>SPM 分 6 个区域的话一个区域能放下 <span class="math math-inline">128\times 128=16,384</span> 个元素</li>
+<li>双缓冲 a0/a1、b0/b1，c 单块常驻在 SPM 上</li>
+<li>流水是每轮 prefetch 下一块 A/B 的同时做当前块的 matmul</li>
+<li>job 粒度按 (M/BM)×(N/BN) 切分，每个 job 负责一个 128×128 的输出子块，这样就能通过测试</li>
+</ul>
+<p>对于任务 3:</p>
+<ul>
+<li>在任务 2 的基础上引入量化缩放，每块 A/B 额外带一个 scale 张量</li>
+<li>三缓冲 ab0/ab1/ab2、bb0/bb1/bb2 及对应 as/bs</li>
+<li>流水是当前块 matmul -&gt; 加载 k+2 块数据 -&gt; 对 k+1 块做 broadcast scale 然后 matmul，这样就能通过测试</li>
+</ul>
+<p>对于任务 4:</p>
+<ul>
+<li>按照 Flash Attention 的做法按 Q 的行方向切 job，每个 job 处理 128 行</li>
+<li>在线 softmax 维护行最大值 <span class="math math-inline">m_{i}</span> 和归一化分母 <span class="math math-inline">l_{i}</span>，每个 KV 更新一次</li>
+<li>循环按步长 2 展开：同时 load k0/v0 和 k1/v1，连续做两次 QK^T + softmax + 加权累加，减少 load 等待</li>
+<li>奇数块剩余用 fallback 单步处理</li>
+<li>最后 o_tile / <span class="math math-inline">l_{i}</span> 完成归一化后写回，这样就能通过测试</li>
+</ul>
+<blockquote>
+<p>辛苦的出题人 (╥﹏╥)</p>
+</blockquote>
+<h2 id="i-python-笑传之吃吃饼">I. Python 笑传之吃吃饼</h2>
+<p>本题要求我们搓一个 torch.compile 出来(x) 题目要求尽可能优化 <code>cal</code> 函数的时间而可以无视 <code>gc</code> 函数的执行时间，Gemini 指出可以通过在 <code>gc</code> 编译阶段，通过符号计算和自动微分，将 <code>cal</code> 函数所需的全部数学工作提前完成，生成针对性的 C 代码来最大限度优化 cal；这相当于自行完成 autograd 的工作并且提前固化计算图、自动微分。AI 很快地完成了相关工作也就没有再操心细节 :(</p>
+<h2 id="j-古法-agent">J. 古法 Agent</h2>
+<p>本题要求我们完成一个字符串匹配问题。计算若干模式串 <span class="math math-inline">P_{1},P_{2},\dots,P_{k}</span> 在文本串 <span class="math math-inline">T</span> 中的匹配次数之和，其中<span class="math math-inline">P</span> 和 <span class="math math-inline">S</span> 匹配当且仅当 <span class="math math-inline">P</span> 和 <span class="math math-inline">S</span> 完全相同或只有 1 个字符不同，其余位置完全相同。特别地，附加条件是在评测机环境 Intel Xeon 8358 32 Cores, <code>-O3 -fopenmp -march=native</code> 上平衡其他部分的工作负载，动态控制总功率 &lt;= 600W。</p>
+<h4 id="bitap">Bitap</h4>
+<p>选手群透露题目给定的 3s 时间非常宽松，特殊构造了数据以使得卡掉复杂度依赖数据的某些特殊性质的做法，以及「如果你找到了正确做法会发现解法非常简单优雅」，Bitap 方法似乎很符合这个描述。</p>
+<p>给定模式串 <span class="math math-inline">P\in V^{m}</span>，文本串 <span class="math math-inline">T</span>，我们首先从 <span class="math math-inline">P</span> 计算 <span class="math math-inline">v</span> 个字符掩码表 mask，维护一个长度位 <span class="math math-inline">m</span> 的位数组 <span class="math math-inline">D</span>，初始值 all 1；每读一个字符<code>t</code>，更新<code>D = (D &lt;&lt; 1) | mask[t]</code>，最终 <span class="math math-inline">D</span> 的最高位为 0 代表匹配成功。简单扩展可以使得 Bitap 容许恰好一个位置字符不同，只需要维护两个位数组：<code>D0 = (D0 &lt;&lt; 1) | mask[t]</code>、<code>D1 = ((D1 &lt;&lt; 1) | mask[t]) | (D0 &lt;&lt; 1)</code>。算法的时间复杂度是 <span class="math math-inline">O(m+|V|+|T|)</span>，显得非常没有冗余的算力浪费，让我很信服这个做法就是所需的。</p>
+<p>毕竟是 HPCGame，首先对 Bitap 做并行化。注意到模式串长度给定为 64-bit，这样一条指令就可以搞定一次运算；进一步使用 AVX-512 指令集，一条指令就可以处理 512 位，8 个模式串的状态更新。对题中所需的功耗控制策略，加入了当接口返回的系统功耗接近阈值时 <code>std::this_thread::sleep_for</code> 掉一部分进程的策略。</p>
+<p>结果并没有展现令人愉快的性能 (╥﹏╥). 对阈值做了调参之后，不含其他部分的工作负载的测试点可以做到 ~3.04s&gt;3s，含有其他部分工作负载的测试点可以做到 ~8.5s&gt;6s，profiling 也没有发现某个环节花费显著多的时间。</p>
+<h4 id="hash">Hash</h4>
+<p>难道所需的「简单优雅的算法」不是这个？和 GPT &amp; Gemini 辩论几轮后，决定试着用一下 Rolling hash，方法是对文本每 32 字节窗口计算滚动哈希，利用一个简单的静态哈希表（65536 个桶）查找模式串的左右半部分，这也可以用 AVX-512 一次性比较 32 个模式串的 hash；这带来了更差的性能，好吧这可能就是依赖数据的解法（？</p>
+<p>最终提交了 Bitap 的版本，拿到了 91.39% 的分数，事后想可能是实现存在一些问题。</p>
+<h2 id="l-稀疏注意力">L. 稀疏注意力</h2>
+<p>写到这里已经是最后一天，时间所限只好开启代理人战争(x)，重金购入 Claude Code 使用 Opus 4.6 的力量！<a href="https://github.com/karpathy/autoresearch">karpathy/autoresearch</a> 和近来许多观点都认为 Agent 主要是一个强大的做题家，构建一个闭环的 eval 环境并令 Agent 在环境内迭代升级能够最大激发出 Agent 的性能。本题恰好已经提供了 benchmark，可以直接让 Opus 自行迭代打怪。</p>
+<h4 id="题目">题目</h4>
+<p>题目要求使用 Triton 或 TileLang 实现一个分块 Top-K 稀疏注意力算子：给定输入 <span class="math math-inline">Q</span>, <span class="math math-inline">K</span>, <span class="math math-inline">V</span>, 稀疏索引 <code>indices</code>，要求计算输出张量 <span class="math math-inline">O</span>；要求在 H20、A100、Ascend 910B 上实现正确计算，在 H20 上优化性能打榜。</p>
+<h4 id="实现">实现</h4>
+<p>Opus 使用了这些 trick 提升性能</p>
+<ul>
+<li>在线 softmax：无需把所有 attention score 存入 HBM 再做 softmax，而是维护三个运行变量增量更新</li>
+<li>GQA：依照题目要求实现了一次 kernel 实例同时处理 <code>G</code> 个 query</li>
+<li>编译期常量：使用 <code>tl.constexpr</code> 标注让编译器做循环展开、寄存器分配和向量化，消除运行时分支开销</li>
+<li>按 D 分档内核：分 <span class="math math-inline">D\leq 64</span> 和 <span class="math math-inline">D&gt;64</span> 分开处理，两个档位分别调优 warp 数和 pipeline state 数</li>
+<li>Causal mask 融合：掩码直接在 SRAM 内与 score 计算融合，无需额外的 mask tensor 读写</li>
+</ul>
+<p>在本题上，结果的性能是第一名的 68.09%.</p>
+<h2 id="m-真忙的管理员-mapreduce-spgemm">M. 真忙的管理员-MapReduce SpGEMM</h2>
+<p>题目要求实现一个大规模稀疏矩阵乘法，计算 <span class="math math-inline">C=A\times B</span> 每行的 Top-K 结果。我以同上的方式驱使 Opus 完成这题。</p>
+<p><img alt="" src="/upload/eb3ce848d02e9071f96d3814b43987fc.png"/><br/>
+稀疏矩阵乘的做法很清楚，大致是</p>
+<pre><code>for k in shared_dim:
+    for (i, a_val) in A[:,k]:       # A 第 k 列的所有非零元
+        for (j, b_val) in B[k,:]:   # B 第 k 行的所有非零元
+            C[i][j] += a_val * b_val
+</code></pre>
+<p>它的时间复杂度是 <span class="math math-inline">\displaystyle \mathcal{O}\left( \frac{\text{nnz}_{A}\cdot\text{nnz}_{B}}{K} \right)</span>，主要的瓶颈是 i/o 都没有什么空间局部性，通常是 memory-bound 的；要实现并行化，还面临各 rank 负载不均衡、MPI 通信开销大的问题。本题 Opus 的实现结果</p>
+<ul>
+<li>每个 rank 负责 <code>i % size == rank</code> 的所有 A 行</li>
+<li>B Allgather 广播给所有 rank，将 B 的 COO 三元组按行聚合成 <code>k -&gt; [(j, val)]</code> 的 hash table 以做到后续 <span class="math math-inline">\mathcal{O}(1)</span> 的查询</li>
+<li>C 矩阵每次只维护一行防止爆内存</li>
+<li>优化 Top-K 排序</li>
+</ul>
+<p>基本实现了稀疏矩阵乘，但没有做什么优化。肉眼可见它</p>
+<ul>
+<li>没有解决 memory-bound</li>
+<li>没有解决负载不均衡</li>
+<li>题目允许我们牺牲计算精度来进一步加强速度，我们也没有这么做</li>
+</ul>
+<p>此时我也无力再做优化，提交了这个版本，获得 78.29% 的分数。</p>
+<h2 id="后记">后记</h2>
+<p>进入 2026 年 agent 前所未有的强大地消解了人类在这类竞赛中的价值，构建越完善的评测系统、越高的题目质量越迅速地被 ai 打爆 (leavelet, 选手群)(x)。对我来说在八天里开始几天 ai 还是 copilot，过了半程我就成为 copilot 了，主要承担理解 ai 的思路、搬进自己脑子里、review 并丢给 ai 实现的功能。如果本身对题目涉及的相关知识有比较充分的了解，那么这个过程是很愉快的——把人从机械性工作里解放出来；如果没有什么了解仍然硬上就相当痛苦——把人丢进 copy-paste 抽卡循环里，没法把控 agent 的工作方向。如果没有主动从做题过程里吸收知识的意识，我从这场比赛里获得的知识比起没有 agent 时应该显著减少——新手恐怕有可能永远是新手，我这样的初级 coder 应该如何面对这样的情况尚是个问题。</p>
+<p>今年第一次参加 HPCGame，最终得分是 1696.93 分，校内排名 9，还是比较快乐的。尽管评测机还是出了不少锅，作息跟着集群负荷波谷走（）但同样肉眼可见维护集群同学的辛苦；高的题目质量也贡献了愉快的参赛体验！个人而言主要在这次 HPCGame 里接触了未曾了解过的 MPI 相关优化，学习了一些 infra 的基本内容；了解一个算法 - 分析它的理论性能上界 - 用各种不知道会不会起效的 trick 尝试接近这个上界是一个挺有意思的 pipeline，「评测」带来正反馈的速度也远快于 research 时尝试和修复各种问题，为做题过程带来了相当的乐趣。</p>
+<p>祝越办越好！</p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script>
+</div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="回到顶部" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="搜索" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="切换主题" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

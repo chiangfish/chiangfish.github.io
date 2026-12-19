@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Efficient Computing of Deep Neural Network - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="本文是课程「深度学习的高效计算方法」的笔记，由 余备 教授 Introduction 在 DNN 的实际应用里，无论端侧 (Edge) 还是数据中心侧 (Data Center)，实时推理的需求通常达到 ~10fps / 60ms，而一般模型的 Ops / Memory 很多时候都难以满足这一需求，" name="description"/><!-- plugin-shiki start -->
+
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+
+
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+
+
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+
+
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+
+<link href="https://chiangfish.github.io/en/archives/5AyPpmQz/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/5AyPpmQz/" hreflang="zh-CN" rel="alternate"/><link href="https://chiangfish.github.io/archives/5AyPpmQz/" rel="canonical"/><script defer="" src="/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="站点导航" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/">文章</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/tags/">标签</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/categories/">分类</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/en/archives/5AyPpmQz/" hreflang="en" lang="en">EN</a></li></ul></nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="019d3474-306d-7706-b370-96c8c3aa19da">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="返回" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Efficient Computing of Deep Neural Network</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-03-28">2026-03-28</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">目录</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="目录" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div> 
+<blockquote>
+<p>本文是课程「深度学习的高效计算方法」的笔记，由 <a href="https://www.cse.cuhk.edu.hk/~byu/">余备</a> 教授</p>
+</blockquote>
+<h1 id="introduction">Introduction</h1>
+<p>在 DNN 的实际应用里，无论端侧 (Edge) 还是数据中心侧 (Data Center)，实时推理的需求通常达到 ~10fps / 60ms，而一般模型的 Ops / Memory 很多时候都难以满足这一需求，本课程就是在这个领域做调优。课程分为两个 branch:<img alt="" src="/upload/7d6e5b2127b76406738e89cc0e7c4fb2.png"/></p>
+<ul>
+<li>Model level (Mo): 模型层面，结果可以是不完全对齐的</li>
+<li>Implementation level (Im): 偏工程，对各种算子的实现，要求完全的结果对齐</li>
+</ul>
+<h2 id="cnn-architecture-overview">CNN Architecture Overview</h2>
+<h3 id="origin">Origin</h3>
+<blockquote>
+<p>关于 CNN 算法的前世，我们谈及了：</p>
+</blockquote>
+<ul>
+<li>LeNet-5</li>
+<li>Perceptron</li>
+<li>MLP: Multi-layer Perceptron (它注定理解能力不强: every pixel-permutation equivariance)</li>
+<li>loss function &amp; automatic differentiation</li>
+<li>GD</li>
+<li>SGD: Stochastic gradient descent (small-batch)</li>
+<li>Old fashion method: 遗传算法, 模拟退火 -&gt; 蚁群算法 etc, 全都是 gradient descent</li>
+</ul>
+<h3 id="cnn-basic">CNN Basic</h3>
+<blockquote>
+<p>关于 CNN 的一些基础知识，我们谈及了：</p>
+</blockquote>
+<ul>
+<li>CNN</li>
+<li>ReLU</li>
+<li><em>ImageNet</em></li>
+<li><em>AlexNet</em>
+<ul>
+<li>Maxpooling better</li>
+<li>Dropout regularization better</li>
+</ul>
+</li>
+<li>CV</li>
+<li>Classification/Detection/Segmentation/Sequence</li>
+</ul>
+<h3 id="resent-history">Resent History</h3>
+<blockquote>
+<p>关于近年来 CNN 的崛起，我们谈及了：</p>
+</blockquote>
+<ul>
+<li><strong>Winter</strong>: mid 90s - 2006 (SVM &amp; Random forest better, No theory, no data, benchmark insensitive, optimization, hard to repreduce)</li>
+<li><strong>Renaissance</strong>: 2006- (Nvidia GPU, Microsoft's achievement in Speech, <em>AlexNet</em> in Image)</li>
+<li>Revolution of Depth: <em>AlexNet</em> 8 -&gt; <em>VGG</em> 19 -&gt; <em>ResNet</em> 152</li>
+<li>Recent Classification: <em>MobileNetV2</em>, 2018 &amp; <em>ShuffleNet</em>, 2018 (size smaller)<br/>
+<img alt="" src="/upload/e74a0ba8389b1c297e1d61de63f50779.png"/></li>
+<li>Why AlexNet &amp; VGG bigger but less operations? <strong>FC layer</strong> 4096*4096 + 4096*1000</li>
+<li>腾讯的 AI lab 说如果想让模型跑在端侧上，模型<strong>不能够有 FC layer</strong>；对于这样的分类任务如何避免出现 FC？这样的讨论发生在 19-20 年，大家觉得合理的 <strong>Pooling</strong> 可以代替最后分类的FC。现如今 Conv layer 占据计算的接近 <strong>90%</strong>.</li>
+<li>Example: Hisense ADAS, 双目视觉自动驾驶通过一块后置 Nvidia GPU 在车上部署</li>
+</ul>
+<h2 id="cnn-on-embedded-platform">CNN on Embedded Platform</h2>
+<p>近年端侧平台 CNN 的市场情况：</p>
+<ul>
+<li>Machine Learning on Hardware
+<ul>
+<li>Conv layer is one of the <strong>most expensive</strong> layer</li>
+<li>More and more <strong>end-point devices</strong> with limited memory
+<ul>
+<li>Google TPU (Tensor Processing Unit, an ASIC)</li>
+<li>Qualcomm NPU</li>
+<li>Apple Neural Engine</li>
+<li>Xilinx (AMD) FPGA</li>
+<li>Altera (Intel) FPGA</li>
+<li>Mobileye</li>
+<li>HiSilicon (Huawei)</li>
+<li>VeriSilicon IP (卖半导体解决方案知识产权的)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Challenges:
+<ul>
+<li>Model Size</li>
+<li>Energy Efficiency</li>
+</ul>
+</li>
+<li>(Flexibility) -&gt; CPU / GPU / FPGA / ASIC -&gt; (Power/Performance Efficiency)
+<ul>
+<li>GPU: specific for matrix/tensor</li>
+<li>FPGA: computation unit fixed, but connection programable</li>
+<li>ASIC: all computation fixed</li>
+</ul>
+</li>
+<li>GPU dominate!</li>
+</ul>
+<h1 id="im1-gemm">Im1: GEMM</h1>
+<blockquote>
+<p>GEMM, General Matrix Multiplication, 本节我们从矩阵乘的访存优化角度，讲解 Im2col, MEC 两种加速方法，并讨论它们对应的 Memory Layout 策略。</p>
+</blockquote>
+<p><em>Recap</em>: 卷积层的输出 feature map <span class="math math-inline">\displaystyle h^\prime=\frac{h-r+2\cdot \text{pad}}{\text{stride}}</span>, <span class="math math-inline">\displaystyle w^\prime=\frac{w-r+2\cdot \text{pad}}{\text{stride}}</span>, 输入 feature map shape <span class="math math-inline">(B, C, H, W)</span> 作用在 <span class="math math-inline">K</span> 个 filter 上得到 <span class="math math-inline">(B, K, H^\prime, W^\prime)</span>, 第 <span class="math math-inline">i</span> 个 channel 的结果是 <span class="math math-inline">1</span> 个 filter 的 <span class="math math-inline">C</span> 张 kernel (<strong>不同</strong>) 一一对应地作用在 <span class="math math-inline">C</span> 张 image 的结果的 <strong>和</strong></p>
+<h2 id="im2col">Im2Col</h2>
+<h3 id="recap">Recap</h3>
+<ul>
+<li>MOS 是一个 Transistor</li>
+<li>Invertor 需要 2 个 Transistor <img alt="" src="/upload/afe79679318f39ce489bcfe73af9153b.png"/></li>
+<li>NAND 和 NOR 都需要 4 个 Transistor<img alt="" src="/upload/8dea6f14999ee24134189e2d6e3cdc0a.png"/></li>
+<li>SRAM 介于 CPU 和 DRAM 之间<img alt="" src="/upload/53a7efb0b6f80fadf0d3a17a03656f1f.png"/></li>
+<li><strong>spatial locality</strong> (在不远的将来引用附近的一个内存位置) 和 <strong>temporal locality</strong> (被引用过一次的内存位置很可能在不远的将来再被多次引用)</li>
+<li>Memory System <img alt="" src="/upload/99d87b81ef1ee9087f268dfb3ff67e6c.png"/></li>
+</ul>
+<h3 id="for-spatial-locality">For Spatial Locality...</h3>
+<p><img alt="" src="/upload/7ffda50791c61508f14a5328e57f2b0d.png"/><br/>
+Im2Col 把矩阵按照 kernel 划分转成行，好处是满足 Spatial Locality 带来好的访存性能 (BLAS-friendly &amp; SIMD parallel) 且天然支持 3D-Convolution，将 3D-Conv 统一转换成了矩阵乘；缺点是 duplicate 太多 (most ~<span class="math math-inline">k^{2}</span>) 占用内存太大，接下来我们试着解决这个问题.</p>
+<blockquote>
+<p><strong>BLAS (Basic Linear Algebra Subprograms):</strong> 一套定义了基本线性代数运算（如向量点乘、矩阵-向量乘法、矩阵-矩阵乘法）<strong>标准接口</strong>的规范。它是科学计算和高性能计算库（如 Intel MKL, OpenBLAS, ATLAS, cuBLAS）的基石。<strong>BLAS-friendly:</strong> 指数据在内存中的排列方式能够高效地被这些优化过的 BLAS 库利用。</p>
+<p><strong>SIMD (Single Instruction, Multiple Data)</strong> 一种 CPU 硬件并行技术。一条指令可以同时对多个数据元素执行相同的操作。例如，一条 SIMD 加法指令可以一次性完成 4 个单精度浮点数（float）或 2 个双精度浮点数（double）的加法。通过 CPU 的特殊寄存器（如 x86 的 SSE/AVX/AVX-512 寄存器， ARM 的 NEON/SVE 寄存器）和对应的指令集实现。这些寄存器比通用寄存器宽得多（128位, 256位, 512位, 甚至更多）。</p>
+</blockquote>
+<h2 id="memory-efficient-conv-mec-icml-2017">Memory-Efficient Conv (MEC, ICML 2017)</h2>
+<p><img alt="" src="/upload/a495ddb733946f7c15f8512ef4b88bfc.png"/><br/>
+MEC 最多复制 ~<span class="math math-inline">k</span> 次，缺点是 spatial locality 没那么强，并且需要额外的转置带来性能损失</p>
+<h2 id="memory-layout">Memory Layout</h2>
+<p>以 feature map 的 2 种存储方式为例，这同样是一个 tradeoff</p>
+<p><img alt="" src="/upload/7aca19b866f484135eb2630e660c6fdc.png"/></p>
+<blockquote>
+<p>Most TensorFlow operations used by a CNN support both NHWC and NCHW data format. On GPU, NCHW is faster. But on CPU, NHWC is sometimes faster.</p>
+</blockquote>
+<p>又以 3 种 GEMM 加速方法为例</p>
+<ul>
+<li>Im2col 显式地转换并存储巨大的展开的二维矩阵</li>
+<li>MEC 与前例相同将数据组织为 <code>(Output_H * Output_W * Batch, C * K_h * K_w)</code>，但并不物理上创建这个矩阵，例如计算 <code>A * B</code> 时，当需要访问 <code>B</code> 矩阵的一小块 (<code>KC x NC</code> 或类似分块) 时，不是从一个大矩阵中读取，而是动态地从原始输入特征图 (<code>NCHW / NHWC</code>) 中按卷积窗口规则提取 (<code>KC x NC</code>) 所需的数据到一个小的临时缓冲区中。</li>
+<li><strong>MNN</strong> 是一个针对移动应用量身定制的通用高效推理引擎，将 (H, W) 划分为 4x4 的块 (Tile)，对于一个 Tile 内的所有通道 (C)，将数据按通道优先的方式连续存储；这样在部分保留 spatial locality 的同时消除了 im2col 的巨大开销和 MEC 中复杂的运行时数据收集/地址计算。</li>
+</ul>
+<h1 id="im2-direct-convolution">Im2: Direct Convolution</h1>
+<blockquote>
+<p>本节我们仍然从访存的角度，通过修改运算过程讨论 Loop Reordering, Unrolling, Tilling, Dataflow 几种卷积计算的优化方式</p>
+</blockquote>
+<h2 id="loop-reordering">Loop Reordering</h2>
+<h3 id="conv1d-example">Conv1d Example</h3>
+<p><img alt="" src="/upload/98f3dcd6c069e0cf0970e1de5d9c1d2f.png"/></p>
+<ul>
+<li>Output Stationary 的访存情况 <img alt="" src="/upload/f5a6acd57739efed2cb5a1068dd158b0.png"/></li>
+<li>Weight Stationary 的访存情况<img alt="" src="/upload/7ad8046d05662e5023c05ca563f9994a.png"/><br/>
+是一个比较艰难的 tradeoff，在课堂测试环境下 WS 速度更快</li>
+</ul>
+<h3 id="conv2d-example">Conv2d Example</h3>
+<p><img alt="" src="/upload/8941ba8e0a1057c18706fd6c891f0ed1.png"/></p>
+<p>在 6 种模式里这 3 种是比较好的，课堂测试环境下 <code>ROW &lt; OutP &lt;&lt; InP</code></p>
+<h2 id="direct-convolution">Direct Convolution</h2>
+<ul>
+<li>Loop Reordering 策略：如上所述，通过调整 for loop 顺序满足更好的 parallel 和 locality 获得更好的矩阵乘性能</li>
+<li>Unrolling 策略：展开某个 for loop 为一次迭代，减少分支和循环开销，增加 parallel 机会</li>
+<li>Tilling 策略：通过划分展开某个 for loop 为更多的 for loop，使其一次迭代所需数据能尽量保留在 cache 中</li>
+</ul>
+<p><img alt="" src="/upload/53775cf41de0d3d8d6eca704be446299.png"/></p>
+<h2 id="dataflow-optimization">Dataflow Optimization</h2>
+<p>我们考虑在矩阵乘的过程中，存在强的传输 bound；据此，NVidia 的 TensorCore 和 Google, TPU 都使用了 systolic array 方法处理矩阵乘 <img alt="" src="/upload/e640b064b0f230d0c01e34583298c881.png"/></p>
+<p>大大突破了传输 bound，虽然拖慢了计算的速度，这是一种近存计算<video alt="" controls="" playsinline="" preload="metadata" src="/upload/01dd08a9bed0f4c2dbe36fe9692e0af5.mp4"/></p>
+<h1 id="im3-winograd">Im3: Winograd</h1>
+<blockquote>
+<p>首先初始化寄存器：</p>
+<ul>
+<li>乘数寄存器（Multiplier Register - MR）： 存储乘数 B (4位)。</li>
+<li>被乘数寄存器（Multiplicand Register - MDR）： 存储被乘数 A (4位)。</li>
+<li>乘积寄存器（Product Register - PR）： 初始化为0。这个寄存器需要8位宽，因为两个4位数相乘最大结果是15 * 15=225（11100001），需要8位表示。</li>
+<li>计数器（Counter - C）： 初始化为乘数的位数（这里是4）。</li>
+</ul>
+<p>核心循环（重复4次）：</p>
+<ol>
+<li>检查乘数最低有效位（LSB）：使用ALU的逻辑功能（通常是AND操作或直接访问）检查MR寄存器当前最低位是0还是1。</li>
+<li>如果LSB == 1：将被乘数寄存器（MDR） 的值加到乘积寄存器（PR） 的高4位（或整个PR，取决于设计）上。这一步使用ALU的加法功能。</li>
+<li>如果LSB == 0：不进行加法操作（相当于加0）。</li>
+<li>右移乘数寄存器（MR）：将MR寄存器逻辑右移一位。最低位移出，最高位补0。这使用ALU的移位功能（或专门的移位器）。移出的那位（原LSB）决定了上一步是否进行加法。</li>
+<li>右移乘积寄存器（PR）：将整个PR寄存器（8位）算术右移或逻辑右移一位（对于无符号乘法，逻辑右移即可）。最高位补0，最低位移入MR移位后空出的最高位（或者根据具体设计，可能移入进位标志，但在基本版本中通常简单补0）。这一步也使用ALU的移位功能。</li>
+<li>递减计数器（C）：计数器减1（通常使用ALU的减法功能或专门的计数器逻辑）。</li>
+<li>检查计数器：如果计数器 C &gt; 0，则跳回步骤 a 开始下一次迭代。如果计数器 C == 0，则循环结束。</li>
+</ol>
+<p>循环结束后，乘积寄存器（PR） 中存储的8位值就是乘法运算的结果 A * B。</p>
+</blockquote>
+<p>作为一个导入，我们稍作观察一个 4-bit ALU (算术逻辑单元) 进行移位-加法乘法 (Shift-and-Add Multiplication) 的方式。它具体如何执行并不重要，主要是，非常复杂！可以想见它要占据很大的时间开销，因此，本节的主要目的是讨论 Strassen 和 Winograd 方法来 <strong>减少卷积过程中的乘法</strong>。</p>
+<h2 id="strassen">Strassen</h2>
+<h3 id="1-time-complexity">1. Time Complexity</h3>
+<p>熟悉渐进符号的定义:</p>
+<ul>
+<li>渐进上界 <span class="math math-inline">f=\mathcal{O}(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}&lt;\infty</span></li>
+<li>渐进下界 <span class="math math-inline">\displaystyle f=\Omega(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}&gt;0</span></li>
+<li>渐进时间复杂度 <span class="math math-inline">\displaystyle f=\Theta(g)</span> if <span class="math math-inline">\displaystyle \lim_{ n \to \infty } \frac{f(n)}{g(n)}=c</span>, note <span class="math math-inline">\displaystyle \Theta(g)=\mathcal{O}(g) \land \Omega(g)</span></li>
+</ul>
+<p>并有主定理 (Master Theorem):</p>
+<blockquote>
+<p>设 <span class="math math-inline">T(n)</span> 是一个单调递增函数，满足：</p>
+<div class="math math-display">T(n) = \left\{\begin{align} &amp; c, &amp; \text{if } N = 1; \\ &amp; aT\left(\frac{n}{b}\right) + f(n), &amp; \text{if } N &gt; 1. \end{align}\right. </div>
+<p>其中 <span class="math math-inline">a \geq 1, b \geq 2, c &gt; 0</span>。如果 <span class="math math-inline">f(n) \in \Theta(n^d)</span> 且 <span class="math math-inline">d \geq 0</span>，那么：</p>
+<div class="math math-display">T(n) = \left\{ \begin{align} &amp; \Theta(n^d), &amp; \text{if } a &lt; b^d \\ &amp; \Theta(n^d\log n), &amp; \text{if } a = b^d \\ &amp; \Theta(n^{\log_b a}), &amp; \text{if } a &gt; b^d \end{align} \right.</div>
+</blockquote>
+<h3 id="2-multiplication">2. Multiplication</h3>
+<ul>
+<li>普通的矩阵乘是 <span class="math math-inline">\displaystyle \mathcal{O}(N^3)</span> 的</li>
+<li>递归的矩阵乘<img alt="" src="/upload/2068b5f31dcc7958e6096881e0cee44d.png"/>根据 Master Theorem 有 <span class="math math-inline">\displaystyle T(N)=\left\{ \begin{aligned} &amp;\Theta(1), &amp; \text{if} N=1; \\ &amp;8T\left( \frac{N}{2} \right)+\Theta(N^{2}), &amp;\text{if} N&gt;1. \end{aligned}\right.</span>，从而递归算法同样是 <span class="math math-inline">\displaystyle \Theta(N^3)</span> 的</li>
+</ul>
+<h3 id="3-strassen-algorithm">3. Strassen Algorithm</h3>
+<p>Define: <span class="math math-inline">\displaystyle {\begin{aligned}M_{1}&amp;=(A_{11}+A_{22}){\color {red}\times }(B_{11}+B_{22});\\M_{2}&amp;=(A_{21}+A_{22}){\color {red}\times }B_{11};\\M_{3}&amp;=A_{11}{\color {red}\times }(B_{12}-B_{22});\\M_{4}&amp;=A_{22}{\color {red}\times }(B_{21}-B_{11});\\M_{5}&amp;=(A_{11}+A_{12}){\color {red}\times }B_{22};\\M_{6}&amp;=(A_{21}-A_{11}){\color {red}\times }(B_{11}+B_{12});\\M_{7}&amp;=(A_{12}-A_{22}){\color {red}\times }(B_{21}+B_{22}),\\\end{aligned}}</span></p>
+<p>Then, <span class="math math-inline">\displaystyle {\begin{bmatrix}C_{11}&amp;C_{12}\\C_{21}&amp;C_{22}\end{bmatrix}}={\begin{bmatrix}M_{1}+M_{4}-M_{5}+M_{7}\quad &amp;M_{3}+M_{5}\\M_{2}+M_{4}\quad &amp;M_{1}-M_{2}+M_{3}+M_{6}\end{bmatrix}}.</span></p>
+<p>Time Complexity: <span class="math math-inline">\displaystyle O([7+o(1)]^{n})=O(N^{\log _{2}7+o(1)})\approx O(N^{2.8074})</span></p>
+<p>Strassen 矩阵乘并没有得到很好的应用，这是因为完全牺牲了访存性能。</p>
+<h2 id="winograd">Winograd</h2>
+<h3 id="1-conv1d">1. Conv1d</h3>
+<p>在 filter 长度为 <span class="math math-inline">r</span>, 输出长度为 <span class="math math-inline">m</span> (称为 <span class="math math-inline">F(m,r)</span>) 时，Winograd 将乘法次数 <span class="math math-inline">\displaystyle \mu(F(m, r))</span> 从 <span class="math math-inline">\displaystyle m*r</span> 优化到 <span class="math math-inline">m+r-1</span>.</p>
+<p>一般形式而言，Winograd 将 <span class="math math-inline">F(2,3)</span> 优化到 4 次乘法：</p>
+<div class="math math-display">F(2,3) = \begin{bmatrix}
+d_0 &amp; d_1 &amp; d_2 \\
+d_1 &amp; d_2 &amp; d_3
+\end{bmatrix}
+\begin{bmatrix}
+g_0 \\
+g_1 \\
+g_2
+\end{bmatrix}
+=
+\begin{bmatrix}
+m_1 + m_2 + m_3 \\
+m_2 - m_3 - m_4
+\end{bmatrix}</div>
+<p>其中，</p>
+<div class="math math-display">m_1 = (d_0 - d_2)g_0 \quad m_2 = \frac{(d_1 + d_2)(g_0 + g_1 + g_2)}{2}</div>
+<div class="math math-display">m_4 = (d_1 - d_3)g_2 \quad m_3 = \frac{(d_2 - d_1)(g_0 - g_1 + g_2)}{2}</div>
+<p>矩阵形式而言，<span class="math math-inline">Y = A^T [(Gg) \odot (B^T d)]</span><br/>
+在 <span class="math math-inline">F(2,3)</span> 的情形下，</p>
+<div class="math math-display">B^T = \begin{bmatrix}
+1 &amp; 0 &amp; -1 &amp; 0 \\
+0 &amp; 1 &amp; 1 &amp; 0 \\
+0 &amp; -1 &amp; 1 &amp; 0 \\
+0 &amp; 1 &amp; 0 &amp; -1
+\end{bmatrix}</div>
+<div class="math math-display">G = \begin{bmatrix}
+1 &amp; 0 &amp; 0 \\
+\frac{1}{2} &amp; \frac{1}{2} &amp; \frac{1}{2} \\
+\frac{1}{2} &amp; -\frac{1}{2} &amp; \frac{1}{2} \\
+0 &amp; 0 &amp; 1
+\end{bmatrix}</div>
+<div class="math math-display">A^T = \begin{bmatrix}
+1 &amp; 1 &amp; 1 &amp; 0 \\
+0 &amp; 1 &amp; -1 &amp; -1
+\end{bmatrix}</div>
+<div class="math math-display">g = \begin{bmatrix}
+g_0 &amp; g_1 &amp; g_2
+\end{bmatrix}^T</div>
+<div class="math math-display">d = \begin{bmatrix}
+d_0 &amp; d_1 &amp; d_2 &amp; d_3
+\end{bmatrix}^T</div>
+<p>多项式乘法的本质是多项式系数的卷积。一个域中的卷积可以等价为另一个域中的乘法。<span class="math math-inline">B,G,A</span> 实际是到另一个域的变换矩阵，变换之后卷积就可以以乘法的方式体现。</p>
+<h3 id="2-conv2d">2. Conv2d</h3>
+<p>Conv2d 可以通过分块转换为 Conv1d winograd <img alt="" src="/upload/ca81e7f08089127266dcec3ee046819e.png"/></p>
+<h3 id="3-application">3. Application</h3>
+<p>Winograd 并没有受到很广泛的礼遇，问题是：</p>
+<ul>
+<li>并不完全 GPU-Friendly，场景受限</li>
+<li>访存性能有一定损失</li>
+<li>对于不同的 kernel 需要各自的 <span class="math math-inline">B,G,A</span>，从而运算过程需要客制化</li>
+<li>适用于 FPGA 而非 ASIC</li>
+</ul>
+<h1 id="mo1-pruning">Mo1: Pruning</h1>
+<h2 id="linear-regression-optimization">Linear Regression Optimization</h2>
+<ol>
+<li>范数 Norm: L-p norm <span class="math math-inline">\displaystyle ||x||_{p}=\left( \sum_{i}|x_{i}|^{p} \right)^{ \frac{1}{p} }</span></li>
+<li>线性回归 Linear Regression
+<ol>
+<li>目标 Objective (Least Square): <span class="math math-inline">\displaystyle \min_{\beta}||\boldsymbol{y}-\boldsymbol{X}\boldsymbol{\beta}||^{2}_{2}</span></li>
+<li>问题 Challenges: Overfitting</li>
+<li>训练方法: Local Analysis <span class="math math-inline">\displaystyle S_{i}= \frac{f(x_{1}, \dots, x_{i}+\Delta x_{i}, x_{k})-f(x_{1},\dots,x_{k})}{\Delta x_{i}}</span> | Least Square <span class="math math-inline">\displaystyle \boldsymbol{\beta}=(\boldsymbol{X}^{\top}\boldsymbol{X})^{-1}\boldsymbol{X}^{\top}\boldsymbol{y}</span></li>
+</ol>
+</li>
+<li>正则化 Regularization
+<ol>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{0}</span>-Norm Regularization: subject to <span class="math math-inline">\displaystyle ||\boldsymbol{\beta}||_{0}\leq \lambda</span>, 不怎么用是因为优化它是 NP hard 的</li>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-Norm Regularization / Ridge Regression: <span class="math math-inline">\displaystyle \min_{\beta}||\boldsymbol{y}-\boldsymbol{X}\boldsymbol{\beta}||^{2}_{2}+\lambda \sum_{j=1}^{p}|\beta_{j}|^{2}</span> -&gt; <span class="math math-inline">\displaystyle \boldsymbol{\beta}=(\boldsymbol{X}^{\top}\boldsymbol{X} + \lambda \boldsymbol{I})^{-1}\boldsymbol{X}^{\top}\boldsymbol{y}</span></li>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-Norm Regularization / Lasso: <span class="math math-inline">\displaystyle +\lambda \sum_{j=1}^{p}|\beta_{j}|</span>, 可以产生 <strong>sparsity</strong></li>
+<li>More regularization term...: <span class="math math-inline">\displaystyle |x|^{1/2}</span> -&gt; more <strong>sparsity</strong>, but much computation cost!</li>
+</ol>
+</li>
+</ol>
+<blockquote>
+<p>区分</p>
+<ul>
+<li>正则化 Regularization</li>
+<li>归一化 Normalization</li>
+<li>标准化 Standardization</li>
+<li>权重衰减 Weight Decay: 和 <span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-Norm Regularization 的区别是权重衰减直接作用在参数上，即 <span class="math math-inline">\displaystyle w^\prime=w-\eta\left( \frac{ \partial L }{ \partial w } +\lambda w \right)</span>, 在 SGD 中 <span class="math math-inline">\displaystyle \mathscr{l}_{2}</span>-Norm 和 Weight Decay 是等价的，Adam 中不然</li>
+</ul>
+<p>特别注意</p>
+<ul>
+<li><span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-Norm Normalization / <span class="math math-inline">\displaystyle \mathscr{l}_{1}</span> Normalization: <span class="math math-inline">\displaystyle \boldsymbol{X}=\frac{\boldsymbol{X}}{\sum_{i}|x_{i}|}</span></li>
+</ul>
+</blockquote>
+<p><em>Focus</em>: <span class="math math-inline">\displaystyle \mathscr{l}_{1}</span>-Norm Regularization 产生稀疏性 sparsity</p>
+<h3 id="result-1-coordinate-descent">Result 1. Coordinate Descent</h3>
+<p>考虑一次只对一个变量 <span class="math math-inline">\displaystyle \beta_{j}</span> 进行优化，固定其他的所有变量 <span class="math math-inline">\displaystyle \beta_{-j}</span>；目标是最小化</p>
+<div class="math math-display">Q(\beta_{j}|\boldsymbol{\beta} _{-j})=\frac{1}{2n}\sum_{i=1}^{n}\left( y_{i}-\sum _{k\neq j}x_{ij}\beta_{k}-x_{ij}\beta_{j} \right)^{2}+\lambda |\beta_{j}|+\text{Constant}</div>
+<p>推导略.</p>
+<p><em>Focus</em>: Coordinate Descent + Lasso Regularization 能把权重精确的置零</p>
+<h3 id="result-2-group-lasso-l_12">Result 2. Group Lasso <span class="math math-inline">L_{1,2}</span></h3>
+<p>将 <span class="math math-inline">\boldsymbol{X}</span> 分为 <span class="math math-inline">J</span> 组 <span class="math math-inline">\boldsymbol{X}_{1}, \boldsymbol{X}_{2},\dots,\boldsymbol{X}_{J}</span>，从而 <span class="math math-inline">\boldsymbol{X\beta}=\sum_{j}\boldsymbol{X}_{j}\boldsymbol{\beta}_{j}</span>，我们 Minimize</p>
+<div class="math math-display">||\boldsymbol{y}-\sum_{j}\boldsymbol{X}_{j}\boldsymbol{\beta}_{j}||^2_{2}+\sum_{j}\lambda_{j}||\beta_{j}|| </div>
+<p><img alt="" src="/upload/903ffc1e5ddf0c62dd7d9573ea7fa139.png"/></p>
+<p>结果：组内 <span class="math math-inline">\mathscr{l}_2</span>-Norm 无 sparsity，组间 <span class="math math-inline">\mathscr{l}_{1}</span>-Norm 产生 sparsity，得到 col 单一维度上 sparse 的优秀矩阵，能够 GPU-friendly 地计算 (在 Im4 中说明)</p>
+<p><em>Focus</em>: Group Lasso 产生 regular sparsity</p>
+<h2 id="pruning">Pruning</h2>
+<h3 id="1-sparsity-pruning">1. Sparsity Pruning</h3>
+<ol>
+<li>Matrix Approximation or <strong>Matrix Regression</strong> (将剪枝或矩阵优化问题建模为回归问题，通过最小化重构 loss 来找到最优近似矩阵)</li>
+<li>Sparse DNN <img alt="" src="/upload/60663e2b8676814bea0bc2591fe4f0f9.png"/></li>
+<li>Structured Sparse DNN <em>Group lasso</em> <img alt="" src="/upload/dbafcdeae9463feb695800e8e3deb322.png"/></li>
+<li>Granularity of Sparsity: irregular -&gt; regular -&gt; more regular -&gt; fully-dense</li>
+</ol>
+<h3 id="2-channel-pruning-iccv-2017">2. Channel Pruning (ICCV 2017)</h3>
+<p>作者将目标 formulate 为</p>
+<div class="math math-display">\mathop{\arg\min}\limits_{\boldsymbol{\beta},\boldsymbol{W}} \frac{1}{2n}\left|\left|\boldsymbol{Y} -\sum_{i=1}^{c}\beta_{i}\boldsymbol{X} _{i}\boldsymbol{W} _{i}^{\top}\right|\right|^{2}_{F}, \text{subject to }||\beta||_{0}\leq c </div>
+<p><span class="math math-inline">\mathscr{l}_0</span> 是 NP-hard 的，于是将 <span class="math math-inline">\mathscr{l}_0</span> 放松到 <span class="math math-inline">\mathscr{l}_1</span> regularization:</p>
+<div class="math math-display">\mathop{\arg\min}\limits_{\boldsymbol{\beta},\boldsymbol{W}} \frac{1}{2n}\left|\left|\boldsymbol{Y} -\sum_{i=1}^{c}\beta_{i}\boldsymbol{X} _{i}\boldsymbol{W} _{i}^{\top}\right|\right|^{2}_{F} + \lambda ||\boldsymbol{\beta} ||_{1}</div>
+<p>问题仍没有化归到线性回归，作者提出了交替下降方法，每一个 iteration 轮流优化 <span class="math math-inline">\boldsymbol{\beta}</span> 和 <span class="math math-inline">\boldsymbol{W}</span> (在另一者固定下). Iter: 在剪枝刚开始的时候，<span class="math math-inline">\boldsymbol{W}</span> 从训练好的模型进行初始化，没有 L1 regularization 项，所有通道都还保留，多次优化 <span class="math math-inline">\boldsymbol{\beta}</span>；直到 <span class="math math-inline">||\boldsymbol{\beta}||_{0}\leq c</span> ；然后优化一次 <span class="math math-inline">\boldsymbol{W}</span></p>
+<h1 id="im4-sparse-conv">Im4: Sparse Conv</h1>
+<p>具有 Sparsity 的卷积层可以减小过拟合，而 sparse 的一般是 kernel，我们关注如何优化这样的计算；简化地，我们考虑 Input feature map 乘上一个列向量</p>
+<h2 id="kernel-sparse-convolution">Kernel Sparse Convolution</h2>
+<h3 id="1-naive-implementation-1">1. Naive Implementation 1</h3>
+<pre><code class="language-cpp">for all w[i] do: {
+	if w[i] = 0 then : {
+		Continue;
+	}
+	output feature map Y &lt;- X * w[i]
+}
+</code></pre>
+<p>问题：每步必发生分支预测，对 Pipeline 不友好</p>
+<p>改进：<strong>Sparse Matrix Representation</strong> <img alt="" src="/upload/f623eb74451d9011f70a60ca793d3514.png"/><br/>
+CSR (Compressed Sparse Row) &amp; CSC (Compressed Sparse Column) 分别按 <span class="math math-inline">(x, y, v)</span> 和 <span class="math math-inline">(y, x, v)</span> 存，直接读就可以</p>
+<p>问题：需要很大的 sparsity (~&gt;67%)；和量化有点冲突</p>
+<h3 id="2-naive-implementation-2">2. Naive Implementation 2</h3>
+<p><img alt="" src="/upload/69a0a9ab01b71df0b1ad0db0e966b475.png"/></p>
+<ul>
+<li>BAD implementation for Spatial locality</li>
+<li>Poor memory access pattern</li>
+</ul>
+<h3 id="3-sota-sparse-convolution">3. SOTA: Sparse Convolution</h3>
+<pre><code class="language-cpp">for each output channel n {
+	for j in [W.rowptr[n], W.rowptr[n+1]] {
+		off = W.colidx[j]; coeff = W.value[j]
+		for (int y = 0; y &lt; H_OUT; ++y) {
+			for (int x = 0; x &lt; W_OUT; ++x) {
+				out[n][y][x] += coeff * in[off + f(0,y,x)]
+			}
+		}
+	}
+}
+</code></pre>
+<h3 id="4-sparse-sparse-convolution">4. Sparse-Sparse Convolution</h3>
+<blockquote>
+<p>不推荐</p>
+</blockquote>
+<ul>
+<li>Efficient programming implementation required; (Improve pipeline efficiency)</li>
+<li>When sparsity(input) = 0.9, sparsity(weight) = 0.8, more than 10× speedup;</li>
+<li>Some other issues:
+<ul>
+<li>How to be compatible with pooling layer?</li>
+<li>Transform between dense &amp; sparse formats</li>
+</ul>
+</li>
+</ul>
+<h2 id="submanifold-sparse-convolution">Submanifold Sparse Convolution</h2>
+<p>专为高维稀疏数据（如3D点云、医学图像、科学计算数据）设计的卷积操作：输出位置仅在输入非零位置激活，避免对零值区域的冗余计算；输入一个 sparse 矩阵，同样输出一个 sparse 矩阵同时确保数据的交互；</p>
+<p>原理：给定稀疏输入 <span class="math math-inline">X</span>（非零位置集合 <span class="math math-inline">\mathcal{S}_X</span>），卷积核 <span class="math math-inline">W</span>，输出 <span class="math math-inline">Y</span> 满足：</p>
+<div class="math math-display">Y[p] = \sum_{k \in \mathcal{N}(p)} W[k] \cdot X[p + k] \quad \text{only if} \quad p \in \mathcal{S}_X</div>
+<p>其中 <span class="math math-inline">\mathcal{N}(p)</span> 是以 <span class="math math-inline">p</span> 为中心的卷积窗口。</p>
+<p>实现：</p>
+<ol>
+<li>
+<p>Spatial Hash Table</p>
+<ul>
+<li>存储所有活跃（非零）输入点的坐标 <span class="math math-inline">(x,y,z)</span> 及其特征值</li>
+<li>哈希函数：<span class="math math-inline">h(x,y,z) = x \cdot P_1 \oplus y \cdot P_2 \oplus z \cdot P_3</span>（<span class="math math-inline">\oplus</span> 为异或，<span class="math math-inline">P_i</span> 为大质数）</li>
+</ul>
+</li>
+<li>
+<p>Rulebook<br/>
+预计算卷积核与每个输入点的交互关系：</p>
+<pre><code class="language-python">rulebook = defaultdict(list)
+for p in non_zero_coords:      # 遍历所有非零输入点
+    for offset in kernel_offsets:  # 遍历卷积核偏移量
+        q = p + offset         # 输出位置
+        if q in hash_table:    # 仅当q在输入中活跃
+            rulebook[q].append((p, offset))
+</code></pre>
+</li>
+<li>
+<p>计算过程</p>
+<pre><code class="language-cpp">for each output position q in rulebook:
+    Y[q] = 0
+    for each (p, offset) in rulebook[q]:
+        Y[q] += W[offset] * X[p]  // 直接累加
+</code></pre>
+</li>
+</ol>
+<h1 id="mo2-low-rank-decomposition">Mo2: Low Rank Decomposition</h1>
+<p>之前我们讨论了模型压缩 (Compression) 的一种方法：构建 Sparsity；今天我们讨论另一种：低秩分解 (Low Rank Decomposition)。低秩分解欲将权重矩阵 <span class="math math-inline">\displaystyle W\in \mathbb{R}^{m\times n}</span> 分解为 <span class="math math-inline">\displaystyle W\approx W_{1}\times W_{2}</span>，其中 <span class="math math-inline">\displaystyle W_{1}\in \mathbb{R}^{m\times k},W_{2}\in \mathbb{R}^{k\times n}</span>，这样可以很大降低计算量。</p>
+<h2 id="svd">SVD</h2>
+<p>使用 SVD 低秩分解：</p>
+<div class="math math-display">\boldsymbol{A}\approx\boldsymbol{U}\boldsymbol{D} \boldsymbol{V}^{\top}</div>
+<ul>
+<li>唯一最优分解，最小化重构误差 reconstruction error</li>
+<li>任意取出 <span class="math math-inline">\displaystyle \boldsymbol{UDV}</span> 中的二者乘在一起以适用于低秩分解</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{UV}</span> 是列正交归一 column orthonormal 的，列向量是正交的 (orthogonal) 单位 (unit) 向量</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{D}</span> 是对角矩阵 (diagonal)</li>
+<li>降维/压缩：在 <span class="math math-inline">\boldsymbol{D}</span> 中取前 <span class="math math-inline">k</span> 个奇异值</li>
+<li>取合适的 <span class="math math-inline">k</span>：定义一列奇异值的 energy 是它们的平方和，找到 <span class="math math-inline">k</span> 使 energy 下降较小</li>
+<li>其他的应用例子：协同过滤 用户偏好预测 Users-to-Movies</li>
+</ul>
+<h3 id="compute-svd">Compute SVD</h3>
+<p>首先找到最大的一个 Principal Eigenvalue：</p>
+<ol>
+<li>随机猜一个特征向量 eigenvector <span class="math math-inline">\boldsymbol{x}_{0}</span></li>
+<li>迭代计算 <span class="math math-inline">\displaystyle \boldsymbol{x}_{k+1}=\frac{\boldsymbol{M}\boldsymbol{x}_{k}}{||\boldsymbol{M}\boldsymbol{x}_{k}||}</span></li>
+<li>当 <span class="math math-inline">\displaystyle \Delta \boldsymbol{x}_{i}&lt;\boldsymbol{\varepsilon}</span> 时停止</li>
+<li>依照定义计算特征值 eigenvalue <span class="math math-inline">\displaystyle \lambda=\boldsymbol{x}^{\top}\boldsymbol{M}\boldsymbol{x}</span></li>
+</ol>
+<p>再找到更小的 Eigenpairs：</p>
+<ol>
+<li>去除矩阵 <span class="math math-inline">\displaystyle \boldsymbol{M}</span> 中与第一个特征 <span class="math math-inline">\lambda\boldsymbol{x}</span> 相关的部分 <span class="math math-inline">\boldsymbol{M}*=\boldsymbol{M}-\lambda \boldsymbol{x}</span></li>
+<li>找到 <span class="math math-inline">\boldsymbol{M}*</span> 的 principal eigenpairs</li>
+<li>如此迭代</li>
+</ol>
+<p>利用上面计算 eigenpairs 的方法能计算 SVD：</p>
+<ol>
+<li>假定 <span class="math math-inline">\displaystyle \boldsymbol{A}=\boldsymbol{U\Sigma V}^{\top}</span></li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}=(\boldsymbol{U\Sigma V}^{\top})^{\top}=\boldsymbol{V\Sigma U}^{\top}</span></li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}\boldsymbol{A}=\boldsymbol{V\Sigma}^{2}\boldsymbol{V}^{\top}</span>, given that <span class="math math-inline">\boldsymbol{U}^{\top}\boldsymbol{U}=\boldsymbol{I}</span> and <span class="math math-inline">\displaystyle \boldsymbol{\Sigma}^{2}</span> can be element-wise</li>
+<li><span class="math math-inline">\displaystyle \boldsymbol{A}^{\top}\boldsymbol{AV}=\boldsymbol{V\Sigma}^{2}</span>, given that <span class="math math-inline">\boldsymbol{V}</span> is also 正交的 orthonormal</li>
+<li>从而计算 <span class="math math-inline">\boldsymbol{A}^{\top}\boldsymbol{A}</span> 的 eigenpairs 能够找到 <span class="math math-inline">\boldsymbol{V}\&amp;\boldsymbol{\Sigma}</span></li>
+<li>同样地，<span class="math math-inline">\displaystyle \boldsymbol{AA}^{\top}</span> 的 eigenpairs 给出 <span class="math math-inline">\boldsymbol{U}</span></li>
+</ol>
+<h3 id="application-to-dnn">Application to DNN</h3>
+<p>一些现有成果讨论了 SVD 在模型中的应用：</p>
+<ul>
+<li>Efficient and accurate approximations of nonlinear convolutional networks (Xiangyu Zhang et al., 2015)</li>
+<li>Convolutional neural networks with low-rank regularization (Cheng Tai et al., 2016)</li>
+</ul>
+<p>使用 SVD，我们将 Conv layer 分解为两个连续小卷积层的组合，降低计算量</p>
+<h2 id="matrix-regression-approach">Matrix Regression Approach</h2>
+<p>SVD 解决 Matrix Approximate 是完美的，可惜 Matrix Approximate 是不完美的问题，我们更想要做 Regression；为了解决这一点，我们使用 Proposed Unified Regression ("A Unified Approximation Framework for Non-Linear Deep Neural Networks", Yuzhe Ma et al., 2019)<img alt="" src="/upload/528741897aae06d8ce517ed1a446f621.png"/><br/>
+<span class="math math-inline">\min_{\boldsymbol{A},\boldsymbol{B}}\sum_{i=1}^{N}||\boldsymbol{Y}_{i}-\sigma((\boldsymbol{A}+\boldsymbol{B})\boldsymbol{X}_{i})||_{F}, \quad \text{s.t. }||\boldsymbol{A}||_{0}\leq S, \text{rank}(\boldsymbol{B})\leq L.</span></p>
+<ul>
+<li>
+<p>回归目标从优化 <span class="math math-inline">\boldsymbol{W}\boldsymbol{X}</span> 优化到优化 <span class="math math-inline">\text{ReLU}(\boldsymbol{WX})</span></p>
+</li>
+<li>
+<p>融合低秩分解和稀疏性压缩</p>
+</li>
+<li>
+<p>Still: NP-hard 问题，以及目光只局限在一层，一次只对一层进行优化 (局部最优)</p>
+</li>
+<li>
+<p>Relaxation: <span class="math math-inline">\displaystyle\min_{\boldsymbol{A},\boldsymbol{B}}\sum_{i=1}^{N}||\boldsymbol{Y}_{i}-\sigma((\boldsymbol{A}+\boldsymbol{B})\boldsymbol{X}_{i})||_{F}^{2}+\lambda_{1}||\boldsymbol{A}||_{2,1}+\lambda_{2}||\boldsymbol{B}||_{*}</span>（其中 <span class="math math-inline">*</span> 指核范数，定义为矩阵的奇异值的和，是凸函数，易于优化）</p>
+</li>
+</ul>
+<h3 id="admm">ADMM</h3>
+<p>Alternating Direction Method of Multipliers，交替方向乘子法，将复杂的优化问题通过分解为子问题、交替优化和更新变量来逐步逼近最优解。给定优化问题<span class="math math-inline">\min_{x, z} f(x) + g(z) \quad \text{s.t.} \quad Ax + Bz = c</span>ADMM 将问题转换为 <span class="math math-inline">L_\rho(x, z, y) = f(x) + g(z) + y^T(Ax + Bz - c) + \frac{\rho}{2}|Ax + Bz - c|_2^2</span> 其中，<span class="math math-inline">y</span> 是拉格朗日乘子，<span class="math math-inline">\rho &gt; 0</span> 是惩罚参数；接下来迭代求解</p>
+<ol>
+<li>更新 <span class="math math-inline">x</span>： 固定 <span class="math math-inline">z</span> 和 <span class="math math-inline">y</span>，最小化 <span class="math math-inline">L_\rho</span> 关于 <span class="math math-inline">x</span> 的部分。 <span class="math math-inline">x^{k+1} = \arg\min_x \left(f(x) + \frac{\rho}{2}|Ax + Bz^k - c + \frac{y^k}{\rho}|_2^2\right)</span></li>
+<li>更新 <span class="math math-inline">z</span>： 固定 <span class="math math-inline">x</span> 和 <span class="math math-inline">y</span>，最小化 <span class="math math-inline">L_\rho</span> 关于 <span class="math math-inline">z</span> 的部分。 <span class="math math-inline">z^{k+1} = \arg\min_z \left(g(z) + \frac{\rho}{2}|Ax^{k+1} + Bz - c + \frac{y^k}{\rho}|_2^2\right)</span></li>
+<li>更新拉格朗日乘子 <span class="math math-inline">y</span>： <span class="math math-inline">y^{k+1} = y^k + \rho (Ax^{k+1} + Bz^{k+1} - c)</span><br/>
+ADMM 可以很好解决上面 Relaxation 后的优化问题。</li>
+</ol>
+<h2 id="tensor-decomposition">Tensor Decomposition</h2>
+<blockquote>
+<p>不做 duplication，直接对 tensor 本身做 decomposition</p>
+</blockquote>
+<p>两种方法：<br/>
+<img alt="" src="/upload/a5d5025661fdf0486a769b1bf326b7dc.png"/></p>
+<h1 id="mo3-quantization">Mo3: Quantization</h1>
+<h2 id="fixed-point-number">Fixed-Point Number</h2>
+<ul>
+<li>关于浮点数的存储：
+<ul>
+<li>
+<ol>
+<li>要有三部分</li>
+</ol>
+</li>
+<li>
+<ol start="2">
+<li>要有统一形式 Normalized Form: Mantissa in <span class="math math-inline">[1,R)</span> for base <span class="math math-inline">R</span></li>
+</ol>
+</li>
+</ul>
+</li>
+<li>IEEE Standard 754 (Sign, Expo, Mantissa)
+<ul>
+<li>float32: 1, 8, 23</li>
+<li>float64:1, 11, 52</li>
+<li>Exponent 事实上是存储值<span class="math math-inline">-127</span>，从而范围是 <span class="math math-inline">[-127,128]</span>；</li>
+</ul>
+</li>
+</ul>
+<h2 id="quantization-overview">Quantization Overview</h2>
+<ol>
+<li>quantization 是将 param 做映射：<span class="math math-inline">\displaystyle Q(r)=\text{Int}\left( \frac{r}{S} \right)-Z</span>，对结果再用 <span class="math math-inline">\displaystyle \hat{r}=S(Q(r)+Z)</span> 逆回；<span class="math math-inline">S</span> 和 <span class="math math-inline">Z</span> 的选择依据 granularity 不同而采取 layerwise/groupwise/channelwise</li>
+<li>quantization 要和 byte 对齐：例如 8bit quant 刚好用 1 个 byte 存一个数，5/7/9 bit 无法对齐 memory 寻址的方式，在不定制 fpga 下就很离谱</li>
+<li>uniform vs. non-uniform
+<ol>
+<li>uniform: 正态分布，类别不平衡</li>
+<li>non-uniform: 较复杂，但是可以平衡类别</li>
+</ol>
+</li>
+<li>sysmetric vs. asymmetric (if <span class="math math-inline">Z=0</span>)
+<ol>
+<li>sysmetric 可以在乘法省掉 3/4</li>
+<li>Do we really need bias? No!</li>
+</ol>
+</li>
+<li>quantization-aware training (QAT) vs. post-training quantization (PTQ)
+<ol>
+<li>Key difference: Model parameters fixed/unfixed.</li>
+</ol>
+</li>
+<li>minimum quantized value: -127(sysmetric) vs. -128(勤俭)
+<ol>
+<li>-128: 一个例子，quantize &amp; dequantize 中截断会导致 -0.00853 的 bias，累加冲向 <span class="math math-inline">-\infty</span></li>
+<li>-127: good</li>
+</ol>
+</li>
+</ol>
+<h1 id="mo4-bnn">Mo4: BNN</h1>
+<p>Binary Neural Network 把模型量化为 <span class="math math-inline">\{-1,+1\}</span>，Ternery Neural Network 用 2bit 量化为 <span class="math math-inline">\{-1,0,+1\}</span>，为了对称性和稀疏性保留三值</p>
+<p>优点：</p>
+<ol>
+<li>乘法变成简单的 XOR/XNOR 门，再也不需要 ALU 乘法器和较大的时间开销</li>
+<li>在 <span class="math math-inline">\mathbb{R}\times \mathbb{R}</span> 变成 <span class="math math-inline">\mathbb{R}\times \mathbb{B}</span> 时，就省掉了乘法器，mem / compute 获得 ~32x / ~2x 加成；变成 <span class="math math-inline">\mathbb{B}\times \mathbb{B}</span>，只需要 XNOR 门，compute 获得 ~58x 加成</li>
+</ol>
+<h2 id="minimize-quantization-error">Minimize Quantization Error</h2>
+<blockquote>
+<p>XNOR-NET: Imagenet classification using binary convolutional neural networks (Mohammad Rastegari et rl., 2016)</p>
+</blockquote>
+<h3 id="1-mathbbrtimes-mathbbb">1. <span class="math math-inline">\mathbb{R}\times \mathbb{B}</span></h3>
+<p>正如先前对于 Matrix Approx 和 Matrix Regression 的讨论，这里的量化我们也希望</p>
+<div class="math math-display">\text{Minimize} \quad |\boldsymbol{X}\odot\boldsymbol{W}-\boldsymbol{X}\odot\boldsymbol{W}_{bin}|</div>
+<p>而不是最小化 <span class="math math-inline">|\boldsymbol{W}-\boldsymbol{W}_{bin}|</span>。对后者的情况，一个朴素的想法是直接有 <span class="math math-inline">\boldsymbol{W}_{bin}=\text{sign}(\boldsymbol{W})</span>，这时候的 <span class="math math-inline">\mathscr{l}_{1}</span>-Norm error 达到 ~0.75；有趣的是，当加入 scaling value <span class="math math-inline">\alpha</span>, 问题 formulate 为 <span class="math math-inline">\displaystyle \arg\min_{\boldsymbol{W}_{B},\alpha}||\boldsymbol{W}-\alpha \boldsymbol{W}_{B}||_{2}^{2}</span>，问题恰存在闭式解 <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W}), \text{when} \quad \alpha=\frac{1}{n}||\boldsymbol{W}||_{1}</span>。</p>
+<blockquote>
+<p>[!NOTE] 推导<br/>
+令 <span class="math math-inline">J(\boldsymbol{B},\alpha)=||\boldsymbol{W}-\alpha \boldsymbol{B}||_{2}</span>，我们的任务是解决优化问题 <span class="math math-inline">\displaystyle \alpha^{*},\boldsymbol{B}^{*}=\arg\min_{\alpha,\boldsymbol{B}}J(\boldsymbol{B},\alpha)</span>。<br/>
+展开上式有 <span class="math math-inline">\displaystyle J(\boldsymbol{B},\alpha)=\alpha^{2}\boldsymbol{B}^{\top}\boldsymbol{B}-2\alpha \boldsymbol{W}^{\top}\boldsymbol{B}+\boldsymbol{W}^{\top}\boldsymbol{W}</span>, since <span class="math math-inline">\displaystyle \boldsymbol{B}\in\{-1, +1\}^{n}</span>；从而我们知道 <span class="math math-inline">\displaystyle \boldsymbol{W}^{\top}\boldsymbol{W}</span> 和 <span class="math math-inline">\displaystyle \boldsymbol{B}^{\top}\boldsymbol{B}=n</span> 都是 Constant! 问题化为 <span class="math math-inline">\displaystyle \boldsymbol{B}^{*}=\arg\max_{\boldsymbol{B}}\boldsymbol{W}^{\top}\boldsymbol{B}</span>。局部和全局最优地，让 <span class="math math-inline">\boldsymbol{B}_{i}=+1</span> if <span class="math math-inline">\boldsymbol{W}_{i}\geq{0}</span>，<span class="math math-inline">\boldsymbol{B}_{i}=-1</span> if <span class="math math-inline">\boldsymbol{W}_{i}&lt;0</span>，换言之，<span class="math math-inline">\displaystyle \boldsymbol{B}^{*}=\text{sign}(\boldsymbol{W})</span>，又有 <span class="math math-inline">\displaystyle \frac{ \partial J }{ \partial \alpha }=0</span> 时 <span class="math math-inline">\displaystyle \alpha^{*}=\frac{\boldsymbol{W}^{\top}\boldsymbol{B}^{*}}{n}=\frac{\boldsymbol{W}^{\top}\text{sign}(\boldsymbol{W})}{n}=\frac{\sum|\boldsymbol{W}_{i}|}{n}=\frac{1}{n}||\boldsymbol{W}||_{1}</span>。</p>
+</blockquote>
+<p>遵循以上原理的 Quant-aware Training 过程是</p>
+<ol>
+<li>随机初始化权重 <span class="math math-inline">\displaystyle \boldsymbol{W}</span></li>
+<li>得到量化权重 <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W})</span>, <span class="math math-inline">\displaystyle \alpha=\frac{||\boldsymbol{W}||_{1}}{n}</span></li>
+<li>在认为 <span class="math math-inline">\displaystyle \boldsymbol{W}=\alpha \boldsymbol{W}_{B}</span> 下计算 loss <span class="math math-inline">\displaystyle \frac{ \partial C }{ \partial \boldsymbol{W} }</span>, 更新 <span class="math math-inline">\displaystyle \boldsymbol{W}=\boldsymbol{W}-\frac{ \partial C }{ \partial \boldsymbol{W} }</span></li>
+<li>回到第 2 步</li>
+</ol>
+<p>比 Full-Precision 的性能损失很小。</p>
+<h3 id="2-mathbbbtimes-mathbbb">2. <span class="math math-inline">\mathbb{B}\times \mathbb{B}</span></h3>
+<p>现在认为 <span class="math math-inline">\displaystyle \boldsymbol{X}\odot\boldsymbol{W}\approx \beta \boldsymbol{X}_{B}\odot\alpha \boldsymbol{W}_{B}</span> 并最小化误差，过程完全同上而得到 <span class="math math-inline">\displaystyle \boldsymbol{X}_{B}=\text{sign}(\boldsymbol{X})</span>, <span class="math math-inline">\displaystyle \boldsymbol{W}_{B}=\text{sign}(\boldsymbol{W})</span></p>
+<h2 id="accurate-binary-cnn">Accurate Binary CNN</h2>
+<p>3-bit quant 的一种实现方法，把 3-bit 值<strong>竖着</strong>存进存储里，这样无论如何都对齐了；但是要重载加法和乘法操作，可能带来一定的性能损失；或者写进 FPGA 里完全客制化一个 3-bit 的操作</p>
+<h1 id="mo5-knowledge-distillation">Mo5: Knowledge Distillation</h1>
+<h2 id="distillation">Distillation</h2>
+<ol>
+<li>我们从世界学习知识的方式不仅是 Groundtruth, Positive/negative, Masked data; 从一个婴儿一出生开始就接受世界上的各种信息，因此迁移学习 transfer learning 和蒸馏 distillation 对增强模型对各类数据的理解总是必要的</li>
+<li>基于图片的低秩假设，我们希望对图片做各种 permutation 以确保模型提取的是有效信息，这也对模型的 distillation 如何学到真正的有效特征有帮助</li>
+<li>知识蒸馏由最小化 Teacher network 和 Student network 之间的 KL divergence (Kullback-Leibler divergence) 实现，定义 <span class="math math-inline">\displaystyle D_{\text{KL}}=\sum_{x\in \mathscr{X}}P(x)\log\left( \frac{P(x)}{Q(x)} \right)</span>，推导得到等价于最小化 KD Loss：<span class="math math-inline">\mathscr{L}_{\text{KD}}=-\sum_{i=1}^{N}p(\boldsymbol{x} _{i})\log(q(\boldsymbol{x} _{i}))</span>其中，<span class="math math-inline">p(\boldsymbol{x} _{i})=\frac{\exp\left( \frac{\boldsymbol{v}_{i}}{\tau} \right)}{\sum_{j=1}^{C}\exp\left(\frac{\boldsymbol{v}_{j}}{\tau} \right)}, q(\boldsymbol{x} _{i})=\frac{\exp\left( \frac{\boldsymbol{z}_{i}}{\tau} \right)}{\sum_{j=1}^{C}\exp\left( \frac{\boldsymbol{z}_{j}}{\tau} \right)}</span>这里 <span class="math math-inline">\tau</span> 是温度，<span class="math math-inline">C</span> 是类别数；总而言之，<span class="math math-inline">\mathop{\arg\min}_{\theta}\mathscr{L}_{\text{KD}} = \mathop{\arg\min}_{\theta}\mathscr{L}_{\text{KL}}</span></li>
+</ol>
+<h2 id="knowledge-modeling">Knowledge Modeling</h2>
+<ol>
+<li>Response-Based Knowledge:<br/>
+Data -&gt; Teacher -&gt; Logits -&gt;<br/>
+Data -&gt; Student -&gt; Logits -&gt;<br/>
+<strong>Distillation Loss</strong></li>
+<li>Feature-Based Knowledge: 使用某种衡量相似性的函数 <span class="math math-inline">\mathscr{L}_{F}</span>，在教师和学生的特征 shape 不同的情况下应用变换，问题 formulate 为 <span class="math math-inline">\displaystyle L_{FeaD}(f_{t}(x)),f_{s}(x))=\mathscr{L}_{F}(\phi_{t}(f_{t}(x)), \phi_{s}(f_{s}(x)))</span></li>
+<li>Relation-Based Knowledge: 我们试图衡量模型中间某些层关系的相似性，formulation: <span class="math math-inline">\displaystyle L_{\mathrm{RelD}}(f_{t},f_{s})=\mathscr{L}_{R}(\Phi_{t}(\dot{f_{t}},\hat{f_{t}}),\Phi_{s}(\dot{f_{s}},\hat{f_{s}}))</span></li>
+</ol>
+<h2 id="distill-method">Distill Method</h2>
+<ol>
+<li>Online/Offline Distillation</li>
+<li>Self Distiilation (非常扯)</li>
+<li>Ensemble KD</li>
+<li>Data Free KD</li>
+</ol>
+<h1 id="mo6-network-architecture-search">Mo6: Network Architecture Search</h1>
+<p>在 NAS 中，我们要关注的主要问题是</p>
+<ul>
+<li>解空间约束 (不能跑出来乱七八糟的结构)</li>
+<li>评估指标 Metrics (特别是除了 task metrics, 还要加上 #FLOPs 和 #Params)</li>
+</ul>
+<h2 id="1-optimization">1. Optimization</h2>
+<p>一个朴素的想法是把 NAS 看成一个 hyperparameter optimization 的问题，这些超参包括 (1) hidden states dims (2) operations (3) combination strategy (4) cell params；2017年，Google 使用 RL 策略优化 (因为不可导!)，引入一个 RNN Controller 给出超参，用这些超参训练一个 child network，以它在 task 上的 metric 为 reward 交还给 RNN Controller 更新。formulate 为</p>
+<div class="math math-display">\left\{\begin{aligned}
+&amp; J(\theta_{c})=E_{P(a_{1:T};\theta_{c})}[R] \\
+&amp; \nabla _{\theta _{c}}J(\theta_{c})=\sum_{t=1}^{T}E_{P(a_{1:T};\theta_{c})}[\nabla_{\theta_{c}}\log P(a_{t}|a_{t-1};\theta_{c})R] \\
+&amp; \frac{1}{m}\sum_{k=1}^{m}\sum_{t=1}^{T}\nabla_{\theta_{c}}\log P(a_{t}|a_{(t-1):1};\theta_{c})(R_{k}-b)
+\end{aligned}\right.</div>
+<p>消耗资源巨大效果也一般。</p>
+<p>2017年 Real, Moore, et al. 提出 Mutation steps, such as adding, changing or removing a layer, 采用遗传算法 Evolution 优化模型结构</p>
+<p>Bayesian Optimization <em>...</em></p>
+<h2 id="2-differentiable-search">2. Differentiable Search</h2>
+<p>如何把搜索解空间放松到连续：认定每一个层之间都有一个带权值的边，希望优化这个权值，最后二值化；bi-level optimization formulate as</p>
+<div class="math math-display">\min_{\alpha}\mathcal{L}_{val}(w^{*}(\alpha), \alpha), \quad\text{s.t.} \quad w^{*}(\alpha)=\mathop{\arg\min}_{w}\space\mathcal{L}_{train}(w,\alpha)</div>
+<p>NAS 现在不那么重要，大力出奇迹，模型的性能现在主要由数据质量决定。</p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script>
+</div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="回到顶部" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="搜索" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="切换主题" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>
