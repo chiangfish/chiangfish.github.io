@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Deep Reinforcement Learning (Part I) - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="本文是我学习课程 CS185/285 Deep Reinforcement Learning 的部分笔记。 从 Behavioral Cloning 到 DAgger，接着是 MDP、REINFORCE 和 Actor-Critic。" name="description"/><!-- plugin-shiki start -->
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+<link href="https://chiangfish.github.io/en/archives/deep-reinforcement-learning-part-i/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/deep-reinforcement-learning-part-i/" hreflang="zh-CN" rel="alternate"/><link href="https://chiangfish.github.io/archives/deep-reinforcement-learning-part-i/" rel="canonical"/><script defer="" src="/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><style>#post-content>div:first-child{position:relative}#post-content .math-inline>.katex{display:inline-block;padding:.22em 0}#post-content a{word-break:normal;overflow-wrap:break-word}#post-content .scroll-table{position:relative}#post-content img{display:block;max-width:100%;height:auto;margin:1.25rem auto}#post-content .math-display{display:block;max-width:100%}#post-content .math-inline{padding:.22em 0;max-width:100%;overflow-y:hidden}#post-content .scroll-table{overflow:auto;margin:1em 0}#post-content table{min-width:42rem;width:100%;display:table}#post-content td,#post-content th{border:1px solid #8885;padding:.65em;text-align:left}#post-content td .math-inline{display:block;max-width:22rem}#post-content li,#post-content p{min-width:0}#post-content pre{white-space:pre;overflow:auto}#post-content h2,#post-content h3{line-height:1.4}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="站点导航" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/">文章</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/tags/">标签</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/categories/">分类</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/en/archives/deep-reinforcement-learning-part-i/" hreflang="en" lang="en">EN</a></li></ul></nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="deep-reinforcement-learning-part-i">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="返回" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Deep Reinforcement Learning (Part I)</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-10-23">2026-10-23</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">目录</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="目录" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div><p>本文是我学习课程 <a href="https://rail.eecs.berkeley.edu/deeprlcourse/">CS185/285 Deep Reinforcement Learning</a> 的部分笔记。</p><h2>Lecture 1 · Introduction</h2>
+<ul>
+<li>RL 需要的数据是 (input, output, is_success)</li>
+<li>RL 发现全新的解决办法</li>
+</ul>
+<h3>What is RL</h3>
+<ul>
+<li>RL 所处理的问题：数据不是独立同分布的、无法获取 ground truth</li>
+<li>Agent 和环境的交互</li>
+<li>应用：LLM, Image generation, chip design</li>
+</ul>
+<h3>Why learn</h3>
+<ul>
+<li>解决从未见过的问题</li>
+<li>Optimization</li>
+<li>To produce adaptable and complex decisions</li>
+<li>DRL: scalable &amp; optimization</li>
+</ul>
+<h2>Lecture 2 · Behavioral Cloning</h2>
+<h3>From supervised learning to imitation learning</h3>
+<ul>
+<li>从监督学习的 terminology <span class="math math-inline">\displaystyle p_{\theta}(y|x)</span> 到强化学习的 terminology <span class="math math-inline">\displaystyle o_{t}\to a_{t},\  \pi_{\theta}(a_{t}|o_{t})</span>（observation、action、policy、probability distributions）</li>
+<li>区分 <span class="math math-inline">s_{t}</span> 和 <span class="math math-inline">o_t</span>（在 robotics 会称为 <span class="math math-inline">\displaystyle \boldsymbol{x}_{t}</span> 和 <span class="math math-inline">\displaystyle \boldsymbol{u}_{t}</span>）</li>
+<li>部分可观测情形 <span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}|o_{t}),\ p(o_{t}|s_{t}),\ p(s_{t+1}|s_{t},a_{t})</span>（这代表我们认为从 <span class="math math-inline">o_{t}</span> 无法获得 <span class="math math-inline">s_t</span> 的全部信息）</li>
+<li>完全可观测情形 <span class="math math-inline">\displaystyle o_{t}=s_{t},\ \pi_{\theta}(a_{t}|s_{t}),\ p(s_{t+1}|s_{t},a_{t})</span></li>
+<li>马尔可夫性质 <span class="math math-inline">\displaystyle p(s_{t+1}|s_{t},a_{t})</span> 独立于 <span class="math math-inline">\displaystyle s_{t-1}</span></li>
+<li>数据 <span class="math math-inline">\displaystyle \{(o_{1}^{(i)},a_{1}^{(i)},\dots,o_{H}^{(i)},a_{H}^{(i)})\}_{i=1}^{N}</span></li>
+</ul>
+<h3>The behavioral cloning algorithm</h3>
+<ul>
+<li>即监督学习 <span class="math math-inline">\displaystyle \arg\max_{\theta}\sum_{i=1}^{N}\sum_{t=1}^{H}\log \pi_{\theta}(a_{t}^{(i)}|o_{t}^{(i)})</span></li>
+<li>离散动作的建模 output = logits，<span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}=i|o_{t})=\frac{\exp(f_{i}(o_{t}))}{\sum_{j} \exp(f_{j}(o_{t}))}</span></li>
+<li>连续动作的建模，output 是分布的参数，<span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}|o_{t})=\mathcal{N}(a_{t}|\mu(o_{t}),\sigma(o_{t}))</span>。固定方差时，负 log likelihood 去掉常数项就是 <span class="math math-inline">\displaystyle -\log p(a_{t}|o_{t})=\frac{1}{2\sigma^2}\lVert a_{t}-\mu(o_{t}) \rVert^{2}_{2}+C</span></li>
+</ul>
+<h3>Does behavioral cloning work?</h3>
+<ul>
+<li>原因：错误的积累，严重的 distributional shift <span class="math math-inline">\displaystyle p_{\text{test}}(\boldsymbol{x})\neq p_{\text{train}}(\boldsymbol{x})</span></li>
+<li>由模型自己产生的动作导向的（错误）状态是未见过的</li>
+<li>work 的一个例子，通过三个方向的摄像头减少了未见过的情形
+<img alt="" decoding="async" src="/note-media/20260922171135.png"/></li>
+</ul>
+<h3>Theory</h3>
+<ul>
+<li>Behavioral cloning 的总误差最坏情况下是 <span class="math math-inline">\displaystyle \mathcal{O}(\varepsilon H^{2})</span> 的</li>
+</ul>
+<blockquote>
+<p><strong>推导</strong>
+考虑人类策略 <span class="math math-inline">\displaystyle \pi^{*}(s_{t})</span>，定义错误的代价 <span class="math math-inline">\displaystyle c(s_{t},a_{t})=\left\{\begin{aligned} &amp; 0, &amp; \text{if}\ a_{t}=\pi^{*}(s_{t}) \\  &amp; 1, &amp; \text{otherwise}\end{aligned}\right.</span>，目标是最小化测试时代价 <span class="math math-inline">\displaystyle \mathbb{E}_{a_{t}\sim \pi_{\theta}(a_{t}|s_{t})}[c(s_{t},a_{t})]=\sum_{a_{t}}\pi_{\theta}(a_{t}|s_{t})c(s_{t},a_{t})=\pi_{\theta}(a_{t}\neq \pi^{*}(s_{t})|s_{t})</span>。假设监督学习有效 <span class="math math-inline">\displaystyle \pi_{\theta}(a\neq \pi^{*}(\boldsymbol{s})|\boldsymbol{s})\leqslant\varepsilon</span>，<span class="math math-inline">\displaystyle \forall \boldsymbol{s}\in \mathcal{D}_{\text{train}}</span>，测试时代价的期望是 <span class="math math-inline">\displaystyle \mathbb{E}\left[ \sum_{t}c(s_{t},a_{t}) \right]\leqslant \varepsilon T+(1-\varepsilon)(\varepsilon(T-1)+(1-\varepsilon)(\dots))</span> 这大概是 <span class="math math-inline">\displaystyle \mathcal{O}(\varepsilon T^{2})</span>，对 <span class="math math-inline">\displaystyle \boldsymbol{s}\sim p_{\text{train}}(\boldsymbol{s})</span> 的情况略去</p>
+</blockquote>
+<h2>Lecture 3 · Imitation Learning</h2>
+<h3>Improving</h3>
+<p>改进 i.i.d. 问题的四个路径</p>
+<ul>
+<li>改变算法
+<ul>
+<li>DAgger: Dataset Aggregation 希望从 <span class="math math-inline">\displaystyle p_{\pi_{\theta}}(o_{t})</span> 而不是 <span class="math math-inline">\displaystyle p_{\text{data}}(o_{t})</span> 中收集数据，步骤是 1) 从 data 中训练 <span class="math math-inline">\displaystyle \pi_{\theta}</span> 2) 对 <span class="math math-inline">\displaystyle \mathcal{D}_{\pi}</span> 使用 <span class="math math-inline">\displaystyle \pi_{\theta}</span> 推理 3) 人工标注 <span class="math math-inline">\displaystyle \mathcal{D}_{\pi}</span> 4) <span class="math math-inline">\displaystyle \mathcal{D}\leftarrow \mathcal{D}\cup \mathcal{D}_{\pi}</span></li>
+<li>变体：在模型推理轨迹的某些 <span class="math math-inline">t</span> 让人类接管，收集数据</li>
+</ul>
+</li>
+<li>改进模型</li>
+<li>通过 data augmentation 或人为引入错误修正数据来丰富数据的多样性</li>
+<li>使用多任务学习</li>
+</ul>
+<h3>Models</h3>
+<ol>
+<li>Causal confusion：丰富的历史变量很可能包含了专家行为的结果，这导致模型错误地把结果学习为原因，带来非常小的训练 loss 和失败的泛化
+<ol>
+<li>想法：建模 non-markov 行为 <span class="math math-inline">\displaystyle \pi(\boldsymbol{a}_{t}|\boldsymbol{o}_{t},\boldsymbol{o}_{t-1},\boldsymbol{o}_{t-2},\dots)</span> 利用 whole history 决策</li>
+<li>Copycat problem：直接复制上一步的动作带来很小的 loss</li>
+<li>DAgger 缓解 causal confusion</li>
+</ol>
+</li>
+<li>Multimodal behavior 多峰行为：输出被训练为单峰的，但现实需要多峰行为
+<ol>
+<li>通过 discretization 解决
+<ol>
+<li>1D: softmax</li>
+<li>n-D: autoregressive discretization, 先预测 <span class="math math-inline">\displaystyle p(a_{t,0}|\boldsymbol{s}_{t})</span>，再预测 <span class="math math-inline">\displaystyle p(a_{t,1}|\boldsymbol{s}_{t},a_{t,0})</span>，...，将 n-D 问题转换为 1-D 问题，是一个无偏分解</li>
+</ol>
+</li>
+<li>通过表达连续分布解决
+<ol>
+<li>Flow matching 学习一个向量场 <span class="math math-inline">\displaystyle v(\boldsymbol{x}_{t},t)</span> 从噪声采样的 <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}</span> 沿速度场积分到结果 <span class="math math-inline">\displaystyle \boldsymbol{x}_{1}=\boldsymbol{x}_{0}+\int_{0}^{1}v(\boldsymbol{x}_{t},t)\mathrm{d}t</span></li>
+<li>推理时先采样 <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}\sim \mathcal{N}(0,\boldsymbol{I})</span>，然后逐步积分 <span class="math math-inline">\displaystyle \boldsymbol{x}_{t+\Delta t}=\boldsymbol{x}_{t}+v(\boldsymbol{x}_{t},t)\Delta t</span>，得到结果</li>
+<li>训练时对每个样本 <span class="math math-inline">\displaystyle \boldsymbol{x}_{1}</span>，随机采样一个 <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}</span>，二者之间线性插值得到中间样本，然后 <span class="math math-inline">\displaystyle \arg\min_{v} \lVert v(\boldsymbol{x}_{t},t)-(\boldsymbol{x}_{1}-\boldsymbol{x}_{0}) \rVert^{2}_{2}</span></li>
+<li>单个样本对的目标是一条直线，但同一个 <span class="math math-inline">\displaystyle \boldsymbol{x}_{t}</span> 可能落在多个不同直线上，回归即学习这些速度的条件期望，把噪声分布搬运到数据分布</li>
+<li>策略上，问题建模为 <span class="math math-inline">\displaystyle v_{\theta}(\boldsymbol{o}_{t},\boldsymbol{a}_{t,\tau},\tau)</span></li>
+<li>Action chunking: 一次采样多步动作 <span class="math math-inline">\displaystyle \boldsymbol{a}_{t:t+K}\sim \pi_{\theta}(\cdot|\boldsymbol{o}_{t})</span>，从而缓解多峰带来的抖动、缓解非 Markov 问题、减少误差积累</li>
+</ol>
+</li>
+<li>Chi et al. <em>Diffusion Policy: Visuomotor Policy Learning via Action Diffusion.</em> 2023 <img alt="" decoding="async" src="/note-media/20260925110348.png"/></li>
+<li><span class="math math-inline">\displaystyle \pi_{0}</span> 输入相机、语言、关节角；参考预训练的 VLM、使用一个 action expert 使用 flow matching 从噪声生成 50 步的 action chunk
+<img alt="" decoding="async" src="/note-media/20260925110420.png"/></li>
+</ol>
+</li>
+</ol>
+<h3>Narrow vs. broad data</h3>
+<ol>
+<li>故意添加犯错+修正的数据、使用 augmentation 增加模型的鲁棒性</li>
+<li>问题：narrow data 覆盖情形少、broad data 动作不够好</li>
+<li>Imitation learning with pre-training, for example, <span class="math math-inline">\displaystyle \pi_{0}</span>：来自各种机器人的 10,000 小时预训练，20 小时处理精确任务的后训练</li>
+</ol>
+<h3>Multi-task learning to the rescue</h3>
+<ol>
+<li>通过将对 goal <span class="math math-inline">\displaystyle \boldsymbol{g}_{i}</span> 而言的坏数据解释为对 <span class="math math-inline">\displaystyle \boldsymbol{g}_{j}</span> 而言的好数据来解释多任务带来的性能提升</li>
+<li>Goal-conditioned behavioral cloning 使用目标重标注 <span class="math math-inline">\displaystyle \max \log \pi_{\theta}(\boldsymbol{a}_{t}^{i}|\boldsymbol{s}_{t}^{i},\boldsymbol{g}=\boldsymbol{s}_{T}^{i})</span> （把终点作为目标、甚至把每一个后续状态作为目标），产生两个 distributional shift：状态偏移、目标（训练时终点作为目标和推理时的实际目标）偏移</li>
+<li>Learning Latent Plans from Play (Lynch et al.) 通过采样「计划」处理多峰问题
+<img alt="" decoding="async" src="/note-media/20260925111944.png"/></li>
+<li>Beyond imitation: Iterated Supervised Learning，从随机策略开始，收集具有随机目标的数据，以这些目标为目标监督学习，迭代
+<img alt="" decoding="async" src="/note-media/20260925112221.png"/></li>
+<li>大规模的 GCBC 实验：General Navigation Model 一个模型驱动很多种机器人</li>
+<li>Hindsight Experience Replay (HER)</li>
+</ol>
+<h2>Lecture 4 · Markov Decision Processes</h2>
+<h3>Markov decision process</h3>
+<ol>
+<li>在 imitation learning 的基础上，RL 处理无示范数据的情形，转而需要 reward <span class="math math-inline">\displaystyle r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span></li>
+<li>Markov chain <span class="math math-inline">\displaystyle \mathcal{M}=\{\mathcal{S},\mathcal{T}\}</span>，状态分布 <span class="math math-inline">\displaystyle \mu_{t}=\begin{bmatrix}p(\boldsymbol{s}_{t}=1) \\ p(\boldsymbol{s}_{t}=2) \\ \vdots \end{bmatrix}</span>，转移算子 operator <span class="math math-inline">\displaystyle \mathcal{T}_{i,j}=p(\boldsymbol{s}_{t+1}=i|\boldsymbol{s}_{t}=j)</span>，转移方程 <span class="math math-inline">\displaystyle \mu_{t+1}=\mathcal{T}\mu_{t}</span></li>
+<li>MDP <span class="math math-inline">\displaystyle \mathcal{M}=\{\mathcal{S},\mathcal{A},\mathcal{T},r\}</span>，转移算子变化为 <span class="math math-inline">\displaystyle \mathcal{T}_{i,j,k}=p(\boldsymbol{s}_{t+1}=i|\boldsymbol{s}_{t}=j,\boldsymbol{a}_{t}=k)</span>，奖励函数是一个 <span class="math math-inline">\displaystyle \mathcal{S}\times \mathcal{A}\to \mathbb{R}</span>；在给定策略 <span class="math math-inline">\displaystyle \pi</span> 的情况下，MDP 可以写成一个 Markov 链 <span class="math math-inline">\displaystyle p((\boldsymbol{s}_{t+1},\boldsymbol{a}_{t+1})|(\boldsymbol{s}_{t},\boldsymbol{a}_{t}))=p(\boldsymbol{s}_{t+1}|\boldsymbol{s}_{t},\boldsymbol{a}_{t})\pi(\boldsymbol{a}_{t+1}|\boldsymbol{s}_{t+1})</span></li>
+<li>Partially observed MDP <span class="math math-inline">\displaystyle \mathcal{M}=\{ \mathcal{S},\mathcal{A},\mathcal{O},\mathcal{T},\mathcal{E},r \}</span> 依赖一个 emission operator <span class="math math-inline">\displaystyle \mathcal{E}=p(\boldsymbol{o}_{t}|\boldsymbol{s}_{t})</span></li>
+<li>trajectory distribution <span class="math math-inline">\displaystyle \tau=(\boldsymbol{s}_{1},\boldsymbol{a}_{1},\dots,\boldsymbol{s}_{T},\boldsymbol{a}_{T})</span> 的概率是 <span class="math math-inline">\displaystyle p_{\theta}(\tau)=p(\boldsymbol{s}_{1})\prod_{i=1}^{T-1}\pi_{\theta}(\boldsymbol{a}_{i}|\boldsymbol{s}_{i})p(\boldsymbol{s}_{i+1}|\boldsymbol{s}_{i},\boldsymbol{a}_{i})</span></li>
+<li>state marginal <span class="math math-inline">\displaystyle p_{\theta}(\boldsymbol{s}_{t})=\sum_{\boldsymbol{a}_{1:t-1},\boldsymbol{s}_{1:t-1}}p(\boldsymbol{s}_{1})\prod_{i=1}^{t-1}\pi_{\theta}(\boldsymbol{a}_{i}|\boldsymbol{s}_{i})p(\boldsymbol{s}_{i+1}|\boldsymbol{s}_{i},\boldsymbol{a}_{i})</span></li>
+</ol>
+<h3>Defining the objective</h3>
+<ol>
+<li>对于策略产生的 trajectory，RL 的目标是优化长期累积回报 <span class="math math-inline">\displaystyle \theta^{\star}=\arg\max_{\theta}\mathbb{E}_{\tau\sim p_{\theta}(\tau)}\left[ \sum_{t}r(\boldsymbol{s}_{t},\boldsymbol{a_{t}}) \right]</span>。可以证明策略 <span class="math math-inline">\displaystyle \theta</span> 只通过转移矩阵影响目标：</li>
+</ol>
+<blockquote>
+<p><strong>推导</strong>
+根据期望的线性性，<span class="math math-inline">\displaystyle \mathbb{E}_{\tau\sim p_{\theta}(\tau)}\left[ \sum_{t}r(\boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]=\sum_{t=1}^{H}\mathbb{E}_{(\boldsymbol{s}_{t},\boldsymbol{a}_{t})\sim p_{\theta}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})}[r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})]</span>
+使用前面关于转移矩阵的写法，可以证明 <span class="math math-inline">\displaystyle \sum_{t=1}^{H}\mathbb{E}\left[ r(\boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]=\left[ \sum_{t=1}^{H}\mathcal{T}_{\theta}^{t-1}\mu_{1} \right]^{T}\boldsymbol{r}</span></p>
+</blockquote>
+<ol start="2">
+<li>特别地，<span class="math math-inline">\displaystyle H\to \infty</span> 时，使用平均奖励将 <span class="math math-inline">\displaystyle \sum_{t}\mathbb{E}[r]</span> 控制到收敛（前提是 <span class="math math-inline">\displaystyle (\mathcal{T}_{\theta}-\boldsymbol{I})\bar{\mu}=0</span>），更常用的控制方法是使用折扣因子 <span class="math math-inline">\displaystyle \gamma</span></li>
+<li>即使 reward 不连续不可微，期望 reward 对 <span class="math math-inline">\displaystyle \theta</span> 通常是光滑的</li>
+</ol>
+<h3>Value functions and Q-functions</h3>
+<ol>
+<li>定义 Q 函数和值函数 <span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})=\sum_{i=t}^{T}\mathbb{E}_{\pi_{\theta}}[r(\boldsymbol{s}_{i},\boldsymbol{a}_{i})|\boldsymbol{s}_{t},\boldsymbol{a}_{t}]</span>，<span class="math math-inline">\displaystyle V^{\pi}(\boldsymbol{s}_{t})=\sum_{i=t}^{T}\mathbb{E}_{\pi_{\theta}}[r(\boldsymbol{s}_{i},\boldsymbol{a}_{i})|\boldsymbol{s}_{t}]</span></li>
+<li>动机：简化总奖励的优化目标 <span class="math math-inline">\displaystyle \mathbb{E}_{\tau}\left[ \sum_{t}r \right]=\mathbb{E}_{\boldsymbol{s}_{1}\sim p(\boldsymbol{s_{1}})}\left[ \mathbb{E}_{\boldsymbol{a}_{1}\sim \pi(\boldsymbol{a}_{1}|\boldsymbol{s}_{1})}[Q(\boldsymbol{s}_{1},\boldsymbol{a}_{1})] \right]</span></li>
+<li>关系：<span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})=r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})+\mathbb{E}_{\boldsymbol{s}_{t+1}\sim p(\cdot|\boldsymbol{s}_{t},\boldsymbol{a}_{t})}[V^{\pi}(\boldsymbol{s}_{t+1})]</span></li>
+<li>作用
+<ol>
+<li>策略改进：策略 <span class="math math-inline">\displaystyle \pi^{\prime}(\boldsymbol{a}|\boldsymbol{s})=1\quad \text{if}\ \boldsymbol{a}=\arg\max_{\boldsymbol{a}}Q^{\pi}(\boldsymbol{s},\boldsymbol{a})</span> 总不劣于 <span class="math math-inline">\displaystyle \pi</span></li>
+<li>优势函数 <span class="math math-inline">\displaystyle A^{\pi}(\boldsymbol{s},\boldsymbol{a})=Q^{\pi}(\boldsymbol{s},\boldsymbol{a})-V^{\pi}(\boldsymbol{s})</span> 指导动作优化</li>
+</ol>
+</li>
+</ol>
+<h3>Intro to RL algorithms</h3>
+<ol>
+<li>通用结构：生成样本、估计回报、改进策略
+<ol>
+<li>例子：用蒙特卡洛估计奖励 <span class="math math-inline">\displaystyle J(\theta)=\mathbb{E}_{\pi}\left[ \sum_{t}r_{t} \right]=\frac{1}{N}\sum_{i=1}^{N}\sum_{t}r_{t}^{i}</span>，更新 policy <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla _\theta J(\theta)</span></li>
+<li>例子：用神经网络 <span class="math math-inline">\displaystyle \boldsymbol{s}_{t+1}=f_{\phi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span> 模拟环境，拟合这个模型，采用确定性策略 <span class="math math-inline">\displaystyle \pi_{\theta}(\boldsymbol{s}_{t})=\boldsymbol{a}_{t}</span>，通过计算图 <span class="math math-inline">\displaystyle \boldsymbol{s}_{t}\to \boldsymbol{a}_{t}\to\dots</span> 直接反向传播</li>
+</ol>
+</li>
+<li>优化 <span class="math math-inline">\displaystyle \mathbb{E}_{\tau}\left[ \sum_{t}r \right]</span> 的四种方法</li>
+</ol>
+<div class="scroll-table"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>估计回报</th>
+<th>改进策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Policy gradient</td>
+<td>直接求和一条轨迹的 reward</td>
+<td>对期望回报求梯度 <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}\mathbb{E}\left[ \sum_{t}r \right]</span></td>
+</tr>
+<tr>
+<td>Value-based</td>
+<td>拟合值函数或 Q 函数</td>
+<td>直接定义策略为 <span class="math math-inline">\displaystyle \pi(\boldsymbol{s})=\arg\max_{\boldsymbol{a}}Q(\boldsymbol{s},\boldsymbol{a})</span></td>
+</tr>
+<tr>
+<td>Actor-critic</td>
+<td>拟合值函数或 Q 函数</td>
+<td>使用 Q 函数指导策略调整 <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}\mathbb{E}[Q(\boldsymbol{s}_{t},\boldsymbol{a}_{t})]</span></td>
+</tr>
+<tr>
+<td>Model-based</td>
+<td>学习一个转移模型 <span class="math math-inline">\displaystyle p(\boldsymbol{s}_{t+1}\mid \boldsymbol{s}_{t},\boldsymbol{a}_{t})</span> 预测下一步</td>
+<td>轨迹优化、蒙特卡洛树搜索、梯度反传、学习值函数等</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li>样本效率（on-policy or off-policy）、稳定性、环境先验</li>
+</ol>
+<h2>Lecture 5 · Policy Gradients</h2>
+<h3>REINFORCE: Basic policy gradients</h3>
+<p>REINFORCE 算法：</p>
+<ol>
+<li>用当前策略采样 <span class="math math-inline">B</span> 条 <span class="math math-inline">\displaystyle \{\tau^{(i)}\}</span></li>
+<li>计算 <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\frac{1}{N}\sum_{i}\left( \sum_{t}\nabla _{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}^{(i)}|\boldsymbol{s}_{t}^{(i)}) \right)\left( \sum_{t}r(\boldsymbol{s}_{t}^{(i)},\boldsymbol{a}_{t}^{(i)}) \right)</span></li>
+<li>改进策略 <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}J(\theta)</span></li>
+</ol>
+<blockquote>
+<p><strong>推导</strong> <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)</span>
+对 <span class="math math-inline">\displaystyle J(\theta)=\int p_{\theta}(\tau)r(\tau)\mathrm{d}\tau</span>，从而 <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\int \nabla_{\theta}p_{\theta}(\tau)r(\tau)\mathrm{d}\tau</span>，由恒等式 <span class="math math-inline">\displaystyle \nabla_{\theta}p_{\theta}(\tau)=p_{\theta}(\tau)\nabla_{\theta}\log p_{\theta}(\tau)</span>，代入有 <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\int p_{\theta}(\tau)\nabla_{\theta}\log p_{\theta}(\tau)\cdot r(\tau)\mathrm{d}\tau=\mathbb{E}_{\tau\sim p_{\theta}(\tau)}[\nabla_{\theta}\log p_{\theta}(\tau)\cdot r(\tau)]</span>，这样就可以通过采样估计梯度。又因为 <span class="math math-inline">\displaystyle \log p_{\theta}(\tau)=\log p(\boldsymbol{s}_{1})+\sum_{t=1}^{H}\left[ \log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})+\log p(\boldsymbol{s}_{t+1}\mid \boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]</span>，前后两项求梯度时都消掉，采样化即得到上面的公式</p>
+</blockquote>
+<h3>Understanding policy gradients</h3>
+<ol>
+<li>理解 <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})</span>：和 imitation learning <span class="math math-inline">\displaystyle \frac{1}{N}\sum_{i}\sum_{t}\nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}^{(i)}\mid \boldsymbol{s}_{t}^{(i)})</span> 对比；一个例子是常用的高斯策略 <span class="math math-inline">\displaystyle \log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})=\mathcal{N}(f(\boldsymbol{s}_{t}),\sigma^{2})</span>，这时候 <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})=-\frac{1}{2}\lVert f(\boldsymbol{s}_{t})-\boldsymbol{a}_{t} \rVert^{2}_{\sigma^{2}}+C</span></li>
+<li>因为推导没有用到 Markov 性质，所以策略梯度可以直接用于 POMDP</li>
+<li>策略梯度的问题：整条轨迹共用一个总 return——High variance</li>
+</ol>
+<h3>Variance reduction</h3>
+<p>对于上面提到的整条轨迹共用一个总 return，可能导致轨迹 {因为开局运气被奖励/惩罚, 前期好步被惩罚, 前期坏步被奖励} 的问题，提出修正</p>
+<ol>
+<li>Baselines: <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\frac{1}{N}\sum_{i=1}^{N}\nabla_{\theta}\log \pi_{\theta}(\tau)[r(\tau)-b]</span>，其中 <span class="math math-inline">\displaystyle b=\frac{1}{N}\sum_{i=1}^{N}r(\tau)</span>；可以证明 <span class="math math-inline">\displaystyle \mathbb{E}\left[  \nabla_{\theta}\log \pi_{\theta}(\tau)b \right]=0</span>，从而是无偏的</li>
+<li>Causality: 使得 <span class="math math-inline">t</span> 时刻的动作不影响 <span class="math math-inline">t</span> 之前的 reward <span class="math math-inline">\displaystyle \nabla_\theta J\approx\frac{1}{N}\sum_i\sum_t\nabla_\theta\log\pi_\theta(a_t^{(i)}|s_t^{(i)})\underbrace{\left(\sum_{t^{\prime}=t}^Hr(s_{t^{\prime}}^{(i)},a_{t^{\prime}}^{(i)})\right)}_{\hat{Q}_t^{(i)}\text{ (reward to go)}}</span>，这里的 reward-to-go 就是在单条采样轨迹中对 <span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span> 的估计</li>
+</ol>
+<h3>Practical implementation</h3>
+<p>根据线性性 <span class="math math-inline">\displaystyle \nabla_\theta\left(\sum_t\hat{Q}_t\log\pi_\theta(a_t|s_t)\right)=\sum_t\hat{Q}_t\nabla_\theta\log\pi_\theta(a_t|s_t)</span>，可以使用 pseudo-loss 的 trick 来把策略梯度写成整个 batch 反向传播的形式</p>
+<pre><code class="language-python">logp = log π(actions | states)
+loss = -(logp * Q.detach()).mean()
+loss.backward()
+</code></pre>
+<h2>Lecture 6 · Actor-Critic</h2>
+<p><img alt="" decoding="async" src="/note-media/20260926111513.png"/></p>
+<h3>Improving the policy gradient with values</h3>
+<p>我们继续解决高方差问题，也就是 REINFORCE 算法的 <span class="math math-inline">\displaystyle \hat{Q}_t^{(i)} = \sum_{t'=t}^{T} r(\mathbf{s}_{t'}^{(i)}, \mathbf{a}_{t'}^{(i)})</span> 近似 <span class="math math-inline">\displaystyle Q(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{T} \mathbb{E}_{\pi_{\theta}} \left[ r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) \mid \mathbf{s}_t, \mathbf{a}_t \right]</span> 不准确。减去值函数 <span class="math math-inline">\displaystyle V(\mathbf{s}_t) = \mathbb{E}_{\mathbf{a}_t \sim \pi_{\theta}(\mathbf{a}_t | \mathbf{s}_t)} \left[ Q(\mathbf{s}_t, \mathbf{a}_t) \right]</span> 可以无偏地降低方差，衡量动作比该状态的平均水平好多少。从而梯度化为 <span class="math math-inline">\displaystyle \nabla_{\theta} J(\theta) \approx \frac{1}{N} \sum_{i} \sum_{t} \nabla_{\theta} \log \pi_{\theta}(\mathbf{a}_t^{(i)} | \mathbf{s}_t^{(i)}) \left( Q(\mathbf{s}_t^{(i)}, \mathbf{a}_t^{(i)}) - V(\mathbf{s}_t^{(i)}) \right)</span></p>
+<h3>Policy evaluation</h3>
+<p>由于 <span class="math math-inline">\displaystyle A^{\pi}(\mathbf{s}_t, \mathbf{a}_t) \approx r(\mathbf{s}_t, \mathbf{a}_t) + V^{\pi}(\mathbf{s}_{t+1}) - V^{\pi}(\mathbf{s}_t)</span>，下面我们只需要做 policy evaluation：对一个固定策略，求出它在每个状态上的价值。Monte Carlo 方法给出 <span class="math math-inline">\displaystyle V^{\pi}(\mathbf{s}_t) \approx \sum_{t'=t}^{H} r(\mathbf{s}_{t'}, \mathbf{a}_{t'})</span> 或 <span class="math math-inline">\displaystyle V^{\pi}(\mathbf{s}_t) \approx \frac{1}{N} \sum_{i=1}^{N} \sum_{t'=t}^{H} r(\mathbf{s}_{t'}, \mathbf{a}_{t'})</span>，前者不够稳定，后者要求把模拟器重置到同一个状态，现实中通常做不到。从而引入了使用神经网络估计值函数的方法（也就是 critic）</p>
+<ol>
+<li>监督学习：在数据 <span class="math math-inline">\displaystyle \left\{ \left( \mathbf{s}_t^{(i)}, \ y_t^{(i)} = \sum_{t'=t}^{H} r(\mathbf{s}_{t'}^{(i)}, \mathbf{a}_{t'}^{(i)}) \right) \right\}</span> 上使用 <span class="math math-inline">\displaystyle \mathcal{L}(\phi) = \frac{1}{2} \sum_{i=1}^{N} \sum_{t=1}^{H} \left\| \hat{V}_{\phi}^{\pi}(\mathbf{s}_t^{(i)}) - y_t^{(i)} \right\|^2</span> 学习</li>
+<li>Bootstrapping estimate: 因为 <span class="math math-inline">\displaystyle y_{t}^{(i)}\approx r(\mathbf{s}_{t}^{(i)},\mathbf{a}_{t}^{(i)})+\hat{V}_{\phi}^{\pi}(\mathbf{s}_{t+1}^{(i)})</span>，所以可以直接用上一轮拟合出来的 <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\pi}</span> 估计 <span class="math math-inline">\displaystyle y_{t}^{(i)}</span>，与纯监督学习 / MC 目标比起来，它的方差低但有偏</li>
+<li>折扣因子：<span class="math math-inline">\displaystyle y_t^{(i)} = r(\mathbf{s}_t^{(i)}, \mathbf{a}_t^{(i)}) + \gamma \hat{V}_{\phi}^{\pi}(\mathbf{s}_{t+1}^{(i)})</span> 使得 <span class="math math-inline">\displaystyle H\to \infty</span> 时值函数收敛</li>
+<li>满足 Markov 性质、平稳性、无限时间的前提下，值函数与 <span class="math math-inline">t</span> 无关，从而可以丢掉 <span class="math math-inline">t</span>，训练数据是 <span class="math math-inline">\displaystyle \left\{ \left( \mathbf{s}_i, \ r(\mathbf{s}_i, \mathbf{a}_i) + \gamma \hat{V}_{\phi}^{\pi}(\mathbf{s}_i') \right) \right\}</span></li>
+</ol>
+<h3>A basic actor-critic</h3>
+<ul>
+<li>Batch actor-critic：先用当前策略跑若干条完整轨迹，攒够一大批数据后再更新
+<img alt="" decoding="async" src="/note-media/20260926113213.png"/></li>
+<li>Online actor-critic：环境每走一步，就立刻更新一次（或优化到 <span class="math math-inline">N</span> 个环境各走一步，组成一个 mini-batch 更新一次）
+<img alt="" decoding="async" src="/note-media/20260926113324.png"/></li>
+</ul>
+<h3>On-policy actor-critic</h3>
+<ol>
+<li>On-policy: 与环境交互的 behavior policy 和正在改进的 target policy 是同一个（此时，数据必须由当前策略产生）；
+Off-policy: 二者可以不同（此时，可以用其他策略产生的数据来学习当前策略）</li>
+<li>跑通 actor-critic 需要更好地估计 <span class="math math-inline">\displaystyle \hat{A}^{\pi}</span>（GAE）或更好地估计 <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)</span>（PPO）</li>
+<li>Critic 的三种用法
+<img alt="" decoding="async" src="/note-media/20260926113906.png"/></li>
+<li><span class="math math-inline">n</span>-step returns：在 <span class="math math-inline">\displaystyle \hat{A}^{\pi}_{C}</span> 的有偏低方差和 <span class="math math-inline">\displaystyle \hat{A}^{\pi}_{\text{MC}}</span> 的无偏高方差之间取权衡——在近处使用 MC，远处使用 critic <span class="math math-inline">\displaystyle \hat{A}_n^{\pi}(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{t+n-1} \gamma^{t'-t} r_{t'} + \gamma^n \hat{V}_{\phi}(\mathbf{s}_{t+n}) - \hat{V}_{\phi}(\mathbf{s}_t)</span></li>
+<li>广义优势估计 GAE：上述公式 <span class="math math-inline">n=1</span> 时即纯 critic，<span class="math math-inline">\displaystyle n\to \infty</span> 即纯 MC；自然的想法是 weighted combination <span class="math math-inline">\displaystyle \hat{A}_{\text{GAE}}^{\pi} = \sum_{n=1}^{\infty} w_n \hat{A}_n^{\pi}</span>；希望 <span class="math math-inline">\displaystyle w_n \propto \lambda^{n-1}</span>，定义 TD error <span class="math math-inline">\displaystyle \delta_{t'} = r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) + \gamma \hat{V}_{\phi}(\mathbf{s}_{t'+1}) - \hat{V}_{\phi}(\mathbf{s}_{t'})</span>，最终 <span class="math math-inline">\displaystyle \hat{A}_{\text{GAE}}^{\pi}(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{\infty} (\gamma \lambda)^{t'-t} \delta_{t'}</span></li>
+<li>带有 GAE 的 policy gradient
+<img alt="" decoding="async" src="/note-media/20260926150243.png"/>
+实践中，可以在一个 batch 内将 advantage 标准化（有偏但增强训练稳定）step 2 critic 的目标也可以定义为 <span class="math math-inline">\displaystyle y_t = \hat{A}_{\text{GAE},t} + \hat{V}_{\phi}(\mathbf{s}_t)</span></li>
+</ol>
+<h3>Off-policy actor-critic</h3>
+<p>引入 replay buffer 的初步尝试
+<img alt="" decoding="async" src="/note-media/20260926150540.png"/>
+错误：</p>
+<ol>
+<li>critic 的 <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\pi}(\mathbf{s}_{i}^{\prime})</span> 事实上变成了 <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\bar{\pi}}(\mathbf{s}_{i}^{\prime})</span></li>
+<li>actor 的 <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\mathbf{a}_{i}\mid \mathbf{s}_{i})</span> 事实上变成了 <span class="math math-inline">\displaystyle \nabla_{\theta}\log \bar{\pi}_{\theta}(\mathbf{a}_{i}\mid \mathbf{s}_{i})</span></li>
+</ol>
+<p>这两点都可以直接破坏掉训练。下面修复这两个问题：</p>
+<ol>
+<li>critic 改学 <span class="math math-inline">\displaystyle Q(\mathbf{s},\mathbf{a})</span>：Q-function 衡量在 <span class="math math-inline">\mathbf{s}_i</span> 做了 <span class="math math-inline">\mathbf{a}_i</span> 之后能拿多少分，这里第一步的动作已经给定，和当初用哪个策略采到这个动作无关；后续的回报当然还是和接下来执行的策略有关</li>
+<li>actor 重新采样 <span class="math math-inline">\mathbf{a}_i^\pi\sim\pi_\theta(\mathbf{a}|\mathbf{s}_i)</span>：<span class="math math-inline">\displaystyle \nabla_\theta J(\theta) \approx \frac1N\sum_i\nabla_\theta\log\pi_\theta(\mathbf{a}_i^\pi|\mathbf{s}_i)\,\hat Q^\pi_\phi(\mathbf{s}_i,\mathbf{a}_i^\pi)</span></li>
+<li><span class="math math-inline">\displaystyle \mathbf{s}_{i}</span> 服从旧策略混合产生的状态分布而不是当前策略的分布：无法解决</li>
+<li>Reparameterization：设 <span class="math math-inline">\pi_\theta(\mathbf{a}|\mathbf{s}) = \mathcal{N}(\mu_\theta(\mathbf{s}),\sigma_\theta(\mathbf{s}))</span>，成立 <span class="math math-inline">\displaystyle \mathbb{E}_{\mathbf{a}\sim\pi_\theta}[Q(\mathbf{s},\mathbf{a})] = \mathbb{E}_{\epsilon\sim\mathcal N(0,1)}\left[Q(\mathbf{s},\mu_\theta(\mathbf{s})+\sigma_\theta(\mathbf{s})\epsilon)\right]</span>，从而梯度可以从 <span class="math math-inline">Q</span> 反传到 <span class="math math-inline">\theta</span></li>
+</ol>
+<p>最终方法：
+<img alt="" decoding="async" src="/note-media/20260926153515.png"/></p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script></div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="回到顶部" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="搜索" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="切换主题" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

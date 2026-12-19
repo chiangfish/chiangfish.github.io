@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Deep Reinforcement Learning (Part I) - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="These are some of my notes from CS185/285 Deep Reinforcement Learning. From behavioral cloning and DAgger to MDPs, REINFORCE and actor-critic." name="description"/><!-- plugin-shiki start -->
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+<link href="https://chiangfish.github.io/en/archives/deep-reinforcement-learning-part-i/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/deep-reinforcement-learning-part-i/" hreflang="zh-CN" rel="alternate"/><style>html[lang=en] #post-content {overflow-wrap:anywhere} #post-content pre{overflow-wrap:normal} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><link href="https://chiangfish.github.io/en/archives/deep-reinforcement-learning-part-i/" rel="canonical"/><script defer="" src="/en/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><style>#post-content>div:first-child{position:relative}#post-content .math-inline>.katex{display:inline-block;padding:.22em 0}#post-content a{word-break:normal;overflow-wrap:break-word}#post-content .scroll-table{position:relative}#post-content img{display:block;max-width:100%;height:auto;margin:1.25rem auto}#post-content .math-display{display:block;max-width:100%}#post-content .math-inline{padding:.22em 0;max-width:100%;overflow-y:hidden}#post-content .scroll-table{overflow:auto;margin:1em 0}#post-content table{min-width:42rem;width:100%;display:table}#post-content td,#post-content th{border:1px solid #8885;padding:.65em;text-align:left}#post-content td .math-inline{display:block;max-width:22rem}#post-content li,#post-content p{min-width:0}#post-content pre{white-space:pre;overflow:auto}#post-content h2,#post-content h3{line-height:1.4}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/en/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="Site navigation" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/en/">Posts</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/tags/">Tags</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/categories/">Categories</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/archives/deep-reinforcement-learning-part-i/" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+</nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="deep-reinforcement-learning-part-i">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="Back" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Deep Reinforcement Learning (Part I)</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2026-10-23">2026-10-23</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">Contents</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="Contents" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div><p>These are some of my notes from <a href="https://rail.eecs.berkeley.edu/deeprlcourse/">CS185/285 Deep Reinforcement Learning</a>.</p><h2>Lecture 1 · Introduction</h2>
+<ul>
+<li>The data RL needs looks like (input, output, is_success).</li>
+<li>RL can discover entirely new solutions.</li>
+</ul>
+<h3>What is RL?</h3>
+<ul>
+<li>The sorts of problems RL deals with: the data isn’t i.i.d. and we can’t get ground truth.</li>
+<li>An agent interacting with its environment</li>
+<li>Applications: LLMs, image generation, chip design</li>
+</ul>
+<h3>Why learn?</h3>
+<ul>
+<li>Solve problems we’ve never seen before</li>
+<li>Optimization</li>
+<li>Make complex decisions and adapt them as we go</li>
+<li>DRL: scalability and optimization</li>
+</ul>
+<h2>Lecture 2 · Behavioral Cloning</h2>
+<h3>From supervised learning to imitation learning</h3>
+<ul>
+<li>From the terminology of supervised learning <span class="math math-inline">\displaystyle p_{\theta}(y|x)</span> to that of RL <span class="math math-inline">\displaystyle o_{t}\to a_{t},\  \pi_{\theta}(a_{t}|o_{t})</span> (observations, actions, policies, probability distributions)</li>
+<li>Distinguish <span class="math math-inline">s_{t}</span> from <span class="math math-inline">o_t</span> (in robotics we also encounter the notation <span class="math math-inline">\displaystyle \boldsymbol{x}_{t}</span> and <span class="math math-inline">\displaystyle \boldsymbol{u}_{t}</span>).</li>
+<li>Partial observability: <span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}|o_{t}),\ p(o_{t}|s_{t}),\ p(s_{t+1}|s_{t},a_{t})</span> (meaning we don’t think <span class="math math-inline">o_{t}</span> gives us all the information in <span class="math math-inline">s_t</span>).</li>
+<li>Full observability: <span class="math math-inline">\displaystyle o_{t}=s_{t},\ \pi_{\theta}(a_{t}|s_{t}),\ p(s_{t+1}|s_{t},a_{t})</span></li>
+<li>Markov property: <span class="math math-inline">\displaystyle p(s_{t+1}|s_{t},a_{t})</span> is independent of <span class="math math-inline">\displaystyle s_{t-1}</span>.</li>
+<li>Data: <span class="math math-inline">\displaystyle \{(o_{1}^{(i)},a_{1}^{(i)},\dots,o_{H}^{(i)},a_{H}^{(i)})\}_{i=1}^{N}</span></li>
+</ul>
+<h3>The behavioral cloning algorithm</h3>
+<ul>
+<li>It’s just supervised learning. <span class="math math-inline">\displaystyle \arg\max_{\theta}\sum_{i=1}^{N}\sum_{t=1}^{H}\log \pi_{\theta}(a_{t}^{(i)}|o_{t}^{(i)})</span></li>
+<li>Discrete actions: the model outputs logits, <span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}=i|o_{t})=\frac{\exp(f_{i}(o_{t}))}{\sum_{j} \exp(f_{j}(o_{t}))}</span>.</li>
+<li>Continuous actions: the network outputs distribution parameters, <span class="math math-inline">\displaystyle \pi_{\theta}(a_{t}|o_{t})=\mathcal{N}(a_{t}|\mu(o_{t}),\sigma(o_{t}))</span>. With fixed variance, dropping constants from the negative log likelihood gives <span class="math math-inline">\displaystyle -\log p(a_{t}|o_{t})=\frac{1}{2\sigma^2}\lVert a_{t}-\mu(o_{t}) \rVert^{2}_{2}+C</span>.</li>
+</ul>
+<h3>Does behavioral cloning work?</h3>
+<ul>
+<li>The trouble is that errors accumulate and we get severe distribution shift. <span class="math math-inline">\displaystyle p_{\text{test}}(\boldsymbol{x})\neq p_{\text{train}}(\boldsymbol{x})</span></li>
+<li>The model’s own actions lead it into (wrong) states it’s never seen before.</li>
+<li>One example that worked used cameras pointing in three directions to cut down on unseen situations.
+<img alt="" decoding="async" src="/note-media/20260922171135.png"/></li>
+</ul>
+<h3>Theory</h3>
+<ul>
+<li>The worst-case total error of behavioral cloning is <span class="math math-inline">\displaystyle \mathcal{O}(\varepsilon H^{2})</span>.</li>
+</ul>
+<blockquote>
+<p><strong>Derivation</strong>
+Consider a human policy <span class="math math-inline">\displaystyle \pi^{*}(s_{t})</span> and define the cost of a mistake as <span class="math math-inline">\displaystyle c(s_{t},a_{t})=\left\{\begin{aligned} &amp; 0, &amp; \text{if}\ a_{t}=\pi^{*}(s_{t}) \\  &amp; 1, &amp; \text{otherwise}\end{aligned}\right.</span>. We want to minimize the cost at test time <span class="math math-inline">\displaystyle \mathbb{E}_{a_{t}\sim \pi_{\theta}(a_{t}|s_{t})}[c(s_{t},a_{t})]=\sum_{a_{t}}\pi_{\theta}(a_{t}|s_{t})c(s_{t},a_{t})=\pi_{\theta}(a_{t}\neq \pi^{*}(s_{t})|s_{t})</span>. Assuming supervised learning works, <span class="math math-inline">\displaystyle \pi_{\theta}(a\neq \pi^{*}(\boldsymbol{s})|\boldsymbol{s})\leqslant\varepsilon</span>, <span class="math math-inline">\displaystyle \forall \boldsymbol{s}\in \mathcal{D}_{\text{train}}</span>. The expected test-time cost is <span class="math math-inline">\displaystyle \mathbb{E}\left[ \sum_{t}c(s_{t},a_{t}) \right]\leqslant \varepsilon T+(1-\varepsilon)(\varepsilon(T-1)+(1-\varepsilon)(\dots))</span>, which is roughly <span class="math math-inline">\displaystyle \mathcal{O}(\varepsilon T^{2})</span>. I’ll skip the case where <span class="math math-inline">\displaystyle \boldsymbol{s}\sim p_{\text{train}}(\boldsymbol{s})</span>.</p>
+</blockquote>
+<h2>Lecture 3 · Imitation Learning</h2>
+<h3>Improving</h3>
+<p>Four ways to deal with the i.i.d. problem:</p>
+<ul>
+<li>Change the algorithm.
+<ul>
+<li>DAgger (Dataset Aggregation): we want data from <span class="math math-inline">\displaystyle p_{\pi_{\theta}}(o_{t})</span> instead of <span class="math math-inline">\displaystyle p_{\text{data}}(o_{t})</span>. Steps: 1) train <span class="math math-inline">\displaystyle \pi_{\theta}</span> on the data, 2) collect <span class="math math-inline">\displaystyle \mathcal{D}_{\pi}</span> by running <span class="math math-inline">\displaystyle \pi_{\theta}</span>, 3) have a human label <span class="math math-inline">\displaystyle \mathcal{D}_{\pi}</span>, 4) <span class="math math-inline">\displaystyle \mathcal{D}\leftarrow \mathcal{D}\cup \mathcal{D}_{\pi}</span>.</li>
+<li>A variant: let a human take over at certain times <span class="math math-inline">t</span> along the model’s rollout and collect data.</li>
+</ul>
+</li>
+<li>Improve the model.</li>
+<li>Diversify the data through augmentation or deliberately include mistakes and corrections.</li>
+<li>Use multi-task learning.</li>
+</ul>
+<h3>Models</h3>
+<ol>
+<li>Causal confusion: a rich history may well contain the consequences of the expert’s actions. The model mistakes effects for causes, gets a tiny training loss and fails to generalize.
+<ol>
+<li>Idea: model non-Markovian behavior <span class="math math-inline">\displaystyle \pi(\boldsymbol{a}_{t}|\boldsymbol{o}_{t},\boldsymbol{o}_{t-1},\boldsymbol{o}_{t-2},\dots)</span> by making decisions from the whole history.</li>
+<li>Copycat problem: just copying the previous action gives a very small loss.</li>
+<li>DAgger helps with causal confusion.</li>
+</ol>
+</li>
+<li>Multimodal behavior: we train the model to produce a unimodal output, but real behavior can have multiple modes.
+<ol>
+<li>Discretization
+<ol>
+<li>1D: softmax</li>
+<li>n-D: autoregressive discretization. Predict <span class="math math-inline">\displaystyle p(a_{t,0}|\boldsymbol{s}_{t})</span>, then <span class="math math-inline">\displaystyle p(a_{t,1}|\boldsymbol{s}_{t},a_{t,0})</span>, … . This turns an n-D problem into a sequence of 1D problems. The factorization is exact.</li>
+</ol>
+</li>
+<li>Represent a continuous distribution.
+<ol>
+<li>Flow matching learns a vector field <span class="math math-inline">\displaystyle v(\boldsymbol{x}_{t},t)</span>. Start from a noise sample <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}</span> and integrate along the velocity field to reach <span class="math math-inline">\displaystyle \boldsymbol{x}_{1}=\boldsymbol{x}_{0}+\int_{0}^{1}v(\boldsymbol{x}_{t},t)\mathrm{d}t</span>.</li>
+<li>At inference time, first sample <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}\sim \mathcal{N}(0,\boldsymbol{I})</span>, then integrate step by step <span class="math math-inline">\displaystyle \boldsymbol{x}_{t+\Delta t}=\boldsymbol{x}_{t}+v(\boldsymbol{x}_{t},t)\Delta t</span> to get the result.</li>
+<li>During training, for each sample <span class="math math-inline">\displaystyle \boldsymbol{x}_{1}</span> randomly draw <span class="math math-inline">\displaystyle \boldsymbol{x}_{0}</span>, interpolate linearly between them to get an intermediate sample, then <span class="math math-inline">\displaystyle \arg\min_{v} \lVert v(\boldsymbol{x}_{t},t)-(\boldsymbol{x}_{1}-\boldsymbol{x}_{0}) \rVert^{2}_{2}</span>.</li>
+<li>The target path for a single pair is a straight line, but the same <span class="math math-inline">\displaystyle \boldsymbol{x}_{t}</span> may lie on several different lines. Regression learns the conditional expectation of these velocities, transporting the noise distribution to the data distribution.</li>
+<li>For a policy, we model this as <span class="math math-inline">\displaystyle v_{\theta}(\boldsymbol{o}_{t},\boldsymbol{a}_{t,\tau},\tau)</span>.</li>
+<li>Action chunking: sample several actions at once <span class="math math-inline">\displaystyle \boldsymbol{a}_{t:t+K}\sim \pi_{\theta}(\cdot|\boldsymbol{o}_{t})</span>. This reduces jitter from multiple modes, helps with non-Markovian behavior and limits error accumulation.</li>
+</ol>
+</li>
+<li>Chi et al., <em>Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</em>, 2023. <img alt="" decoding="async" src="/note-media/20260925110348.png"/></li>
+<li><span class="math math-inline">\displaystyle \pi_{0}</span> takes camera images, language and joint angles as input. With a pretrained VLM as the backbone, an action expert uses flow matching to generate a 50-step action chunk from noise.
+<img alt="" decoding="async" src="/note-media/20260925110420.png"/></li>
+</ol>
+</li>
+</ol>
+<h3>Narrow vs. broad data</h3>
+<ol>
+<li>Deliberately include mistakes and corrections, and use augmentation to make the model more robust.</li>
+<li>The problem: narrow data covers too few situations, broad data has lower-quality actions.</li>
+<li>Imitation learning with pretraining, e.g., <span class="math math-inline">\displaystyle \pi_{0}</span>: 10,000 hours of pretraining on data from all sorts of robots, then 20 hours of post-training for precision tasks.</li>
+</ol>
+<h3>Multi-task learning to the rescue</h3>
+<ol>
+<li>Why does multi-task learning help? Bad data for goal <span class="math math-inline">\displaystyle \boldsymbol{g}_{i}</span> may be perfectly good data for <span class="math math-inline">\displaystyle \boldsymbol{g}_{j}</span>.</li>
+<li>Goal-conditioned behavioral cloning uses goal relabeling <span class="math math-inline">\displaystyle \max \log \pi_{\theta}(\boldsymbol{a}_{t}^{i}|\boldsymbol{s}_{t}^{i},\boldsymbol{g}=\boldsymbol{s}_{T}^{i})</span> (use the endpoint as the goal, or even every subsequent state). This gives us two distribution shifts: states and goals (the endpoint during training vs. the actual goal at inference time).</li>
+<li><em>Learning Latent Plans from Play</em> (Lynch et al.) handles multiple modes by sampling a “plan.”
+<img alt="" decoding="async" src="/note-media/20260925111944.png"/></li>
+<li>Beyond imitation: Iterated Supervised Learning. Start with a random policy, collect data with random goals, do supervised learning on those goals and repeat.
+<img alt="" decoding="async" src="/note-media/20260925112221.png"/></li>
+<li>A large-scale GCBC experiment: General Navigation Model. One model drives many kinds of robots.</li>
+<li>Hindsight Experience Replay (HER)</li>
+</ol>
+<h2>Lecture 4 · Markov Decision Processes</h2>
+<h3>Markov decision process</h3>
+<ol>
+<li>Moving on from imitation learning, RL handles the case where we have no demonstrations. What we need now is a reward <span class="math math-inline">\displaystyle r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span>.</li>
+<li>Markov chain <span class="math math-inline">\displaystyle \mathcal{M}=\{\mathcal{S},\mathcal{T}\}</span>, state distribution <span class="math math-inline">\displaystyle \mu_{t}=\begin{bmatrix}p(\boldsymbol{s}_{t}=1) \\ p(\boldsymbol{s}_{t}=2) \\ \vdots \end{bmatrix}</span>, transition operator <span class="math math-inline">\displaystyle \mathcal{T}_{i,j}=p(\boldsymbol{s}_{t+1}=i|\boldsymbol{s}_{t}=j)</span>, transition equation <span class="math math-inline">\displaystyle \mu_{t+1}=\mathcal{T}\mu_{t}</span>.</li>
+<li>MDP <span class="math math-inline">\displaystyle \mathcal{M}=\{\mathcal{S},\mathcal{A},\mathcal{T},r\}</span>. The transition operator becomes <span class="math math-inline">\displaystyle \mathcal{T}_{i,j,k}=p(\boldsymbol{s}_{t+1}=i|\boldsymbol{s}_{t}=j,\boldsymbol{a}_{t}=k)</span> and the reward function is a map <span class="math math-inline">\displaystyle \mathcal{S}\times \mathcal{A}\to \mathbb{R}</span>. Given a policy <span class="math math-inline">\displaystyle \pi</span>, we can write the MDP as a Markov chain <span class="math math-inline">\displaystyle p((\boldsymbol{s}_{t+1},\boldsymbol{a}_{t+1})|(\boldsymbol{s}_{t},\boldsymbol{a}_{t}))=p(\boldsymbol{s}_{t+1}|\boldsymbol{s}_{t},\boldsymbol{a}_{t})\pi(\boldsymbol{a}_{t+1}|\boldsymbol{s}_{t+1})</span>.</li>
+<li>A partially observed MDP <span class="math math-inline">\displaystyle \mathcal{M}=\{ \mathcal{S},\mathcal{A},\mathcal{O},\mathcal{T},\mathcal{E},r \}</span> relies on an emission operator <span class="math math-inline">\displaystyle \mathcal{E}=p(\boldsymbol{o}_{t}|\boldsymbol{s}_{t})</span>.</li>
+<li>The probability of trajectory <span class="math math-inline">\displaystyle \tau=(\boldsymbol{s}_{1},\boldsymbol{a}_{1},\dots,\boldsymbol{s}_{T},\boldsymbol{a}_{T})</span> is <span class="math math-inline">\displaystyle p_{\theta}(\tau)=p(\boldsymbol{s}_{1})\prod_{i=1}^{T-1}\pi_{\theta}(\boldsymbol{a}_{i}|\boldsymbol{s}_{i})p(\boldsymbol{s}_{i+1}|\boldsymbol{s}_{i},\boldsymbol{a}_{i})</span>.</li>
+<li>State marginal <span class="math math-inline">\displaystyle p_{\theta}(\boldsymbol{s}_{t})=\sum_{\boldsymbol{a}_{1:t-1},\boldsymbol{s}_{1:t-1}}p(\boldsymbol{s}_{1})\prod_{i=1}^{t-1}\pi_{\theta}(\boldsymbol{a}_{i}|\boldsymbol{s}_{i})p(\boldsymbol{s}_{i+1}|\boldsymbol{s}_{i},\boldsymbol{a}_{i})</span></li>
+</ol>
+<h3>Defining the objective</h3>
+<ol>
+<li>Over trajectories generated by the policy, RL optimizes long-term cumulative return <span class="math math-inline">\displaystyle \theta^{\star}=\arg\max_{\theta}\mathbb{E}_{\tau\sim p_{\theta}(\tau)}\left[ \sum_{t}r(\boldsymbol{s}_{t},\boldsymbol{a_{t}}) \right]</span>. We can show that the policy parameters <span class="math math-inline">\displaystyle \theta</span> affect this objective only through the transition matrix in this formulation.</li>
+</ol>
+<blockquote>
+<p><strong>Derivation</strong>
+By linearity of expectation, <span class="math math-inline">\displaystyle \mathbb{E}_{\tau\sim p_{\theta}(\tau)}\left[ \sum_{t}r(\boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]=\sum_{t=1}^{H}\mathbb{E}_{(\boldsymbol{s}_{t},\boldsymbol{a}_{t})\sim p_{\theta}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})}[r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})]</span>.
+Using our earlier transition matrix notation, we can show that <span class="math math-inline">\displaystyle \sum_{t=1}^{H}\mathbb{E}\left[ r(\boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]=\left[ \sum_{t=1}^{H}\mathcal{T}_{\theta}^{t-1}\mu_{1} \right]^{T}\boldsymbol{r}</span>.</p>
+</blockquote>
+<ol start="2">
+<li>In particular, when <span class="math math-inline">\displaystyle H\to \infty</span>, we can use average reward to keep <span class="math math-inline">\displaystyle \sum_{t}\mathbb{E}[r]</span> convergent (assuming <span class="math math-inline">\displaystyle (\mathcal{T}_{\theta}-\boldsymbol{I})\bar{\mu}=0</span>). More commonly we use a discount factor <span class="math math-inline">\displaystyle \gamma</span>.</li>
+<li>Even if the reward is discontinuous and nondifferentiable, the expected reward is usually smooth in <span class="math math-inline">\displaystyle \theta</span>.</li>
+</ol>
+<h3>Value functions and Q-functions</h3>
+<ol>
+<li>Define the Q-function and the value function: <span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})=\sum_{i=t}^{T}\mathbb{E}_{\pi_{\theta}}[r(\boldsymbol{s}_{i},\boldsymbol{a}_{i})|\boldsymbol{s}_{t},\boldsymbol{a}_{t}]</span>, <span class="math math-inline">\displaystyle V^{\pi}(\boldsymbol{s}_{t})=\sum_{i=t}^{T}\mathbb{E}_{\pi_{\theta}}[r(\boldsymbol{s}_{i},\boldsymbol{a}_{i})|\boldsymbol{s}_{t}]</span>.</li>
+<li>Motivation: simplify the objective of optimizing total reward <span class="math math-inline">\displaystyle \mathbb{E}_{\tau}\left[ \sum_{t}r \right]=\mathbb{E}_{\boldsymbol{s}_{1}\sim p(\boldsymbol{s_{1}})}\left[ \mathbb{E}_{\boldsymbol{a}_{1}\sim \pi(\boldsymbol{a}_{1}|\boldsymbol{s}_{1})}[Q(\boldsymbol{s}_{1},\boldsymbol{a}_{1})] \right]</span>.</li>
+<li>Relationship: <span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})=r(\boldsymbol{s}_{t},\boldsymbol{a}_{t})+\mathbb{E}_{\boldsymbol{s}_{t+1}\sim p(\cdot|\boldsymbol{s}_{t},\boldsymbol{a}_{t})}[V^{\pi}(\boldsymbol{s}_{t+1})]</span></li>
+<li>What are they good for?
+<ol>
+<li>Policy improvement: policy <span class="math math-inline">\displaystyle \pi^{\prime}(\boldsymbol{a}|\boldsymbol{s})=1\quad \text{if}\ \boldsymbol{a}=\arg\max_{\boldsymbol{a}}Q^{\pi}(\boldsymbol{s},\boldsymbol{a})</span> is always at least as good as <span class="math math-inline">\displaystyle \pi</span>.</li>
+<li>The advantage function <span class="math math-inline">\displaystyle A^{\pi}(\boldsymbol{s},\boldsymbol{a})=Q^{\pi}(\boldsymbol{s},\boldsymbol{a})-V^{\pi}(\boldsymbol{s})</span> tells us how to improve our choice of actions.</li>
+</ol>
+</li>
+</ol>
+<h3>Intro to RL algorithms</h3>
+<ol>
+<li>The general structure: generate samples, estimate returns, improve the policy.
+<ol>
+<li>Example: estimate the return with Monte Carlo <span class="math math-inline">\displaystyle J(\theta)=\mathbb{E}_{\pi}\left[ \sum_{t}r_{t} \right]=\frac{1}{N}\sum_{i=1}^{N}\sum_{t}r_{t}^{i}</span> and update the policy <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla _\theta J(\theta)</span>.</li>
+<li>Example: model the environment with a neural network <span class="math math-inline">\displaystyle \boldsymbol{s}_{t+1}=f_{\phi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span>, fit that model, use a deterministic policy <span class="math math-inline">\displaystyle \pi_{\theta}(\boldsymbol{s}_{t})=\boldsymbol{a}_{t}</span> and backpropagate directly through the computation graph <span class="math math-inline">\displaystyle \boldsymbol{s}_{t}\to \boldsymbol{a}_{t}\to\dots</span>.</li>
+</ol>
+</li>
+<li>Four ways to optimize <span class="math math-inline">\displaystyle \mathbb{E}_{\tau}\left[ \sum_{t}r \right]</span></li>
+</ol>
+<div class="scroll-table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Estimate returns</th>
+<th>Improve the policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Policy gradient</td>
+<td>Just sum the rewards along one trajectory</td>
+<td>Take the gradient of expected return <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}\mathbb{E}\left[ \sum_{t}r \right]</span></td>
+</tr>
+<tr>
+<td>Value-based</td>
+<td>Fit a value function or Q-function</td>
+<td>Define the policy directly as <span class="math math-inline">\displaystyle \pi(\boldsymbol{s})=\arg\max_{\boldsymbol{a}}Q(\boldsymbol{s},\boldsymbol{a})</span></td>
+</tr>
+<tr>
+<td>Actor-critic</td>
+<td>Fit a value function or Q-function</td>
+<td>Use the Q-function to guide the policy update <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}\mathbb{E}[Q(\boldsymbol{s}_{t},\boldsymbol{a}_{t})]</span></td>
+</tr>
+<tr>
+<td>Model-based</td>
+<td>Learn a transition model <span class="math math-inline">\displaystyle p(\boldsymbol{s}_{t+1}\mid \boldsymbol{s}_{t},\boldsymbol{a}_{t})</span> to predict the next step</td>
+<td>Trajectory optimization, Monte Carlo tree search, backpropagation, learning a value function, etc.</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li>Sample efficiency (on-policy or off-policy), stability and prior knowledge of the environment</li>
+</ol>
+<h2>Lecture 5 · Policy Gradients</h2>
+<h3>REINFORCE: Basic policy gradients</h3>
+<p>The REINFORCE algorithm:</p>
+<ol>
+<li>Sample <span class="math math-inline">B</span> trajectories <span class="math math-inline">\displaystyle \{\tau^{(i)}\}</span> using the current policy.</li>
+<li>Compute <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\frac{1}{N}\sum_{i}\left( \sum_{t}\nabla _{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}^{(i)}|\boldsymbol{s}_{t}^{(i)}) \right)\left( \sum_{t}r(\boldsymbol{s}_{t}^{(i)},\boldsymbol{a}_{t}^{(i)}) \right)</span>.</li>
+<li>Improve the policy <span class="math math-inline">\displaystyle \theta\leftarrow \theta+\alpha \nabla_{\theta}J(\theta)</span>.</li>
+</ol>
+<blockquote>
+<p><strong>Deriving <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)</span></strong>
+Start with <span class="math math-inline">\displaystyle J(\theta)=\int p_{\theta}(\tau)r(\tau)\mathrm{d}\tau</span>, so <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\int \nabla_{\theta}p_{\theta}(\tau)r(\tau)\mathrm{d}\tau</span>. Substitute the identity <span class="math math-inline">\displaystyle \nabla_{\theta}p_{\theta}(\tau)=p_{\theta}(\tau)\nabla_{\theta}\log p_{\theta}(\tau)</span> to get <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\int p_{\theta}(\tau)\nabla_{\theta}\log p_{\theta}(\tau)\cdot r(\tau)\mathrm{d}\tau=\mathbb{E}_{\tau\sim p_{\theta}(\tau)}[\nabla_{\theta}\log p_{\theta}(\tau)\cdot r(\tau)]</span>. Now we can estimate the gradient by sampling. Since <span class="math math-inline">\displaystyle \log p_{\theta}(\tau)=\log p(\boldsymbol{s}_{1})+\sum_{t=1}^{H}\left[ \log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})+\log p(\boldsymbol{s}_{t+1}\mid \boldsymbol{s}_{t},\boldsymbol{a}_{t}) \right]</span>, the initial-state and transition terms vanish when we take the gradient. Replace the expectation with samples and we get the formula above.</p>
+</blockquote>
+<h3>Understanding policy gradients</h3>
+<ol>
+<li>To understand <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})</span>, compare it with imitation learning <span class="math math-inline">\displaystyle \frac{1}{N}\sum_{i}\sum_{t}\nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}^{(i)}\mid \boldsymbol{s}_{t}^{(i)})</span>. Take the commonly used Gaussian policy <span class="math math-inline">\displaystyle \log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})=\mathcal{N}(f(\boldsymbol{s}_{t}),\sigma^{2})</span>. Then <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\boldsymbol{a}_{t}\mid \boldsymbol{s}_{t})=-\frac{1}{2}\lVert f(\boldsymbol{s}_{t})-\boldsymbol{a}_{t} \rVert^{2}_{\sigma^{2}}+C</span>.</li>
+<li>We never used the Markov property in the derivation, so policy gradients work directly on POMDPs too.</li>
+<li>The problem with policy gradients: the whole trajectory shares one total return. High variance!</li>
+</ol>
+<h3>Variance reduction</h3>
+<p>Giving the whole trajectory the same return can reward or punish us for getting lucky or unlucky at the start, punish good early moves or reward bad early moves. Two fixes:</p>
+<ol>
+<li>Baselines: <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)=\frac{1}{N}\sum_{i=1}^{N}\nabla_{\theta}\log \pi_{\theta}(\tau)[r(\tau)-b]</span>, where <span class="math math-inline">\displaystyle b=\frac{1}{N}\sum_{i=1}^{N}r(\tau)</span>. We can show that <span class="math math-inline">\displaystyle \mathbb{E}\left[  \nabla_{\theta}\log \pi_{\theta}(\tau)b \right]=0</span>, so the estimate is unbiased for an action-independent baseline.</li>
+<li>Causality: the action at time <span class="math math-inline">t</span> can’t affect rewards before <span class="math math-inline">t</span>. <span class="math math-inline">\displaystyle \nabla_\theta J\approx\frac{1}{N}\sum_i\sum_t\nabla_\theta\log\pi_\theta(a_t^{(i)}|s_t^{(i)})\underbrace{\left(\sum_{t^{\prime}=t}^Hr(s_{t^{\prime}}^{(i)},a_{t^{\prime}}^{(i)})\right)}_{\hat{Q}_t^{(i)}\text{ (reward to go)}}</span>. Here the reward-to-go is a single-trajectory estimate of <span class="math math-inline">\displaystyle Q^{\pi}(\boldsymbol{s}_{t},\boldsymbol{a}_{t})</span>.</li>
+</ol>
+<h3>Practical implementation</h3>
+<p>By linearity <span class="math math-inline">\displaystyle \nabla_\theta\left(\sum_t\hat{Q}_t\log\pi_\theta(a_t|s_t)\right)=\sum_t\hat{Q}_t\nabla_\theta\log\pi_\theta(a_t|s_t)</span>, we can use the pseudo-loss trick to backpropagate the policy gradient over the entire batch.</p>
+<pre><code class="language-python">logp = log π(actions | states)
+loss = -(logp * Q.detach()).mean()
+loss.backward()
+</code></pre>
+<h2>Lecture 6 · Actor-Critic</h2>
+<p><img alt="" decoding="async" src="/note-media/20260926111513.png"/></p>
+<h3>Improving the policy gradient with values</h3>
+<p>Back to the high-variance problem. REINFORCE’s <span class="math math-inline">\displaystyle \hat{Q}_t^{(i)} = \sum_{t'=t}^{T} r(\mathbf{s}_{t'}^{(i)}, \mathbf{a}_{t'}^{(i)})</span> is a pretty noisy approximation to <span class="math math-inline">\displaystyle Q(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{T} \mathbb{E}_{\pi_{\theta}} \left[ r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) \mid \mathbf{s}_t, \mathbf{a}_t \right]</span>. Subtracting the value function <span class="math math-inline">\displaystyle V(\mathbf{s}_t) = \mathbb{E}_{\mathbf{a}_t \sim \pi_{\theta}(\mathbf{a}_t | \mathbf{s}_t)} \left[ Q(\mathbf{s}_t, \mathbf{a}_t) \right]</span> can reduce variance without introducing bias. It tells us how much better an action is than average for that state. The gradient becomes <span class="math math-inline">\displaystyle \nabla_{\theta} J(\theta) \approx \frac{1}{N} \sum_{i} \sum_{t} \nabla_{\theta} \log \pi_{\theta}(\mathbf{a}_t^{(i)} | \mathbf{s}_t^{(i)}) \left( Q(\mathbf{s}_t^{(i)}, \mathbf{a}_t^{(i)}) - V(\mathbf{s}_t^{(i)}) \right)</span>.</p>
+<h3>Policy evaluation</h3>
+<p>Since <span class="math math-inline">\displaystyle A^{\pi}(\mathbf{s}_t, \mathbf{a}_t) \approx r(\mathbf{s}_t, \mathbf{a}_t) + V^{\pi}(\mathbf{s}_{t+1}) - V^{\pi}(\mathbf{s}_t)</span>, all we need now is policy evaluation: for a fixed policy, work out its value in each state. Monte Carlo gives us <span class="math math-inline">\displaystyle V^{\pi}(\mathbf{s}_t) \approx \sum_{t'=t}^{H} r(\mathbf{s}_{t'}, \mathbf{a}_{t'})</span> or <span class="math math-inline">\displaystyle V^{\pi}(\mathbf{s}_t) \approx \frac{1}{N} \sum_{i=1}^{N} \sum_{t'=t}^{H} r(\mathbf{s}_{t'}, \mathbf{a}_{t'})</span>. The former isn’t very stable. The latter requires resetting the simulator to the same state, which we usually can’t do in the real world. So we bring in a neural network to estimate the value function (the critic).</p>
+<ol>
+<li>Supervised learning: on data <span class="math math-inline">\displaystyle \left\{ \left( \mathbf{s}_t^{(i)}, \ y_t^{(i)} = \sum_{t'=t}^{H} r(\mathbf{s}_{t'}^{(i)}, \mathbf{a}_{t'}^{(i)}) \right) \right\}</span>, learn using <span class="math math-inline">\displaystyle \mathcal{L}(\phi) = \frac{1}{2} \sum_{i=1}^{N} \sum_{t=1}^{H} \left\| \hat{V}_{\phi}^{\pi}(\mathbf{s}_t^{(i)}) - y_t^{(i)} \right\|^2</span>.</li>
+<li>Bootstrapping estimate: since <span class="math math-inline">\displaystyle y_{t}^{(i)}\approx r(\mathbf{s}_{t}^{(i)},\mathbf{a}_{t}^{(i)})+\hat{V}_{\phi}^{\pi}(\mathbf{s}_{t+1}^{(i)})</span>, use last round’s fitted <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\pi}</span> to estimate <span class="math math-inline">\displaystyle y_{t}^{(i)}</span> directly. Compared to a purely supervised / MC target, this has lower variance but introduces bias.</li>
+<li>Discount factor: <span class="math math-inline">\displaystyle y_t^{(i)} = r(\mathbf{s}_t^{(i)}, \mathbf{a}_t^{(i)}) + \gamma \hat{V}_{\phi}^{\pi}(\mathbf{s}_{t+1}^{(i)})</span> keeps the value function convergent as <span class="math math-inline">\displaystyle H\to \infty</span>.</li>
+<li>Under the Markov and stationarity assumptions with an infinite horizon, the value function is independent of <span class="math math-inline">t</span>. Drop <span class="math math-inline">t</span> and our training data becomes <span class="math math-inline">\displaystyle \left\{ \left( \mathbf{s}_i, \ r(\mathbf{s}_i, \mathbf{a}_i) + \gamma \hat{V}_{\phi}^{\pi}(\mathbf{s}_i') \right) \right\}</span>.</li>
+</ol>
+<h3>A basic actor-critic</h3>
+<ul>
+<li>Batch actor-critic: run several complete trajectories with the current policy and wait until we’ve got a big batch before updating.
+<img alt="" decoding="async" src="/note-media/20260926113213.png"/></li>
+<li>Online actor-critic: update immediately after each environment step (or have <span class="math math-inline">N</span> environments take one step each and update on that mini-batch).
+<img alt="" decoding="async" src="/note-media/20260926113324.png"/></li>
+</ul>
+<h3>On-policy actor-critic</h3>
+<ol>
+<li>On-policy: the behavior policy interacting with the environment and the target policy we’re improving are the same, so the data has to come from the current policy.
+Off-policy: they can differ. We can learn the current policy from data generated by other policies.</li>
+<li>To get actor-critic working well, we need a better estimate of <span class="math math-inline">\displaystyle \hat{A}^{\pi}</span> (GAE) or <span class="math math-inline">\displaystyle \nabla_{\theta}J(\theta)</span> (PPO).</li>
+<li>Three ways to use the critic
+<img alt="" decoding="async" src="/note-media/20260926113906.png"/></li>
+<li><span class="math math-inline">n</span>-step returns: trade off the bias and low variance of <span class="math math-inline">\displaystyle \hat{A}^{\pi}_{C}</span> against the lack of bias and high variance of <span class="math math-inline">\displaystyle \hat{A}^{\pi}_{\text{MC}}</span>. Use MC for the near future and the critic for the rest. <span class="math math-inline">\displaystyle \hat{A}_n^{\pi}(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{t+n-1} \gamma^{t'-t} r_{t'} + \gamma^n \hat{V}_{\phi}(\mathbf{s}_{t+n}) - \hat{V}_{\phi}(\mathbf{s}_t)</span></li>
+<li>Generalized Advantage Estimation (GAE): in the formula above, <span class="math math-inline">n=1</span> gives pure critic and <span class="math math-inline">\displaystyle n\to \infty</span> gives pure MC. The natural idea is a weighted combination <span class="math math-inline">\displaystyle \hat{A}_{\text{GAE}}^{\pi} = \sum_{n=1}^{\infty} w_n \hat{A}_n^{\pi}</span>. We want <span class="math math-inline">\displaystyle w_n \propto \lambda^{n-1}</span>. Define the TD error <span class="math math-inline">\displaystyle \delta_{t'} = r(\mathbf{s}_{t'}, \mathbf{a}_{t'}) + \gamma \hat{V}_{\phi}(\mathbf{s}_{t'+1}) - \hat{V}_{\phi}(\mathbf{s}_{t'})</span> and we end up with <span class="math math-inline">\displaystyle \hat{A}_{\text{GAE}}^{\pi}(\mathbf{s}_t, \mathbf{a}_t) = \sum_{t'=t}^{\infty} (\gamma \lambda)^{t'-t} \delta_{t'}</span>.</li>
+<li>Policy gradient with GAE
+<img alt="" decoding="async" src="/note-media/20260926150243.png"/>
+In practice we can standardize advantages within a batch (biased, but training is more stable). We can also define the critic’s target in step 2 as <span class="math math-inline">\displaystyle y_t = \hat{A}_{\text{GAE},t} + \hat{V}_{\phi}(\mathbf{s}_t)</span>.</li>
+</ol>
+<h3>Off-policy actor-critic</h3>
+<p>A first attempt at adding a replay buffer
+<img alt="" decoding="async" src="/note-media/20260926150540.png"/></p>
+<p>What goes wrong?</p>
+<ol>
+<li>The critic’s <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\pi}(\mathbf{s}_{i}^{\prime})</span> actually becomes <span class="math math-inline">\displaystyle \hat{V}_{\phi}^{\bar{\pi}}(\mathbf{s}_{i}^{\prime})</span>.</li>
+<li>The actor’s <span class="math math-inline">\displaystyle \nabla_{\theta}\log \pi_{\theta}(\mathbf{a}_{i}\mid \mathbf{s}_{i})</span> actually becomes <span class="math math-inline">\displaystyle \nabla_{\theta}\log \bar{\pi}_{\theta}(\mathbf{a}_{i}\mid \mathbf{s}_{i})</span>.</li>
+</ol>
+<p>Either one can wreck training. Let’s fix them.</p>
+<ol>
+<li>Have the critic learn <span class="math math-inline">\displaystyle Q(\mathbf{s},\mathbf{a})</span>. The Q-function measures how much return we can get after taking <span class="math math-inline">\mathbf{a}_i</span> in <span class="math math-inline">\mathbf{s}_i</span>. We fix that first action independently of the policy that collected the sample. The subsequent return still depends on the policy we follow.</li>
+<li>Resample for the actor <span class="math math-inline">\mathbf{a}_i^\pi\sim\pi_\theta(\mathbf{a}|\mathbf{s}_i)</span>. <span class="math math-inline">\displaystyle \nabla_\theta J(\theta) \approx \frac1N\sum_i\nabla_\theta\log\pi_\theta(\mathbf{a}_i^\pi|\mathbf{s}_i)\,\hat Q^\pi_\phi(\mathbf{s}_i,\mathbf{a}_i^\pi)</span></li>
+<li><span class="math math-inline">\displaystyle \mathbf{s}_{i}</span> still follows the state distribution of a mixture of older policies instead of the current one. This fix can’t solve that.</li>
+<li>Reparameterization: let <span class="math math-inline">\pi_\theta(\mathbf{a}|\mathbf{s}) = \mathcal{N}(\mu_\theta(\mathbf{s}),\sigma_\theta(\mathbf{s}))</span>. Then <span class="math math-inline">\displaystyle \mathbb{E}_{\mathbf{a}\sim\pi_\theta}[Q(\mathbf{s},\mathbf{a})] = \mathbb{E}_{\epsilon\sim\mathcal N(0,1)}\left[Q(\mathbf{s},\mu_\theta(\mathbf{s})+\sigma_\theta(\mathbf{s})\epsilon)\right]</span>, so we can backpropagate gradients from <span class="math math-inline">Q</span> to <span class="math math-inline">\theta</span>.</li>
+</ol>
+<p>The final algorithm:
+<img alt="" decoding="async" src="/note-media/20260926153515.png"/></p>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script></div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="Back to top" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="Search" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="Toggle theme" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

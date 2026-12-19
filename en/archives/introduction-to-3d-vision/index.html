@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Introduction to 3D Vision - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="These are some of my notes from Introduction to Computer Vision. From camera models, calibration and depth images to point clouds, PointNet++ and sparse convolution." name="description"/><!-- plugin-shiki start -->
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+<link href="https://chiangfish.github.io/en/archives/introduction-to-3d-vision/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/introduction-to-3d-vision/" hreflang="zh-CN" rel="alternate"/><style>html[lang=en] #post-content {overflow-wrap:anywhere} #post-content pre{overflow-wrap:normal} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><link href="https://chiangfish.github.io/en/archives/introduction-to-3d-vision/" rel="canonical"/><script defer="" src="/en/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><style>#post-content>div:first-child{position:relative}#post-content .math-inline>.katex{display:inline-block;padding:.22em 0}#post-content a{word-break:normal;overflow-wrap:break-word}#post-content .scroll-table{position:relative}#post-content img{display:block;max-width:100%;height:auto;margin:1.25rem auto}#post-content .math-display{display:block;max-width:100%}#post-content .math-inline{padding:.22em 0;max-width:100%;overflow-y:hidden}#post-content .scroll-table{overflow:auto;margin:1em 0}#post-content table{min-width:42rem;width:100%;display:table}#post-content td,#post-content th{border:1px solid #8885;padding:.65em;text-align:left}#post-content td .math-inline{display:block;max-width:22rem}#post-content li,#post-content p{min-width:0}#post-content pre{white-space:pre;overflow:auto}#post-content h2,#post-content h3{line-height:1.4}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/en/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="Site navigation" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/en/">Posts</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/tags/">Tags</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/en/categories/">Categories</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/archives/introduction-to-3d-vision/" hreflang="zh-CN" lang="zh-CN">中文</a></li></ul>
+</nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="introduction-to-3d-vision">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="Back" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Introduction to 3D Vision</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2025-06-14">2025-06-14</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">Contents</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="Contents" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div><p>These are some of my notes from <a href="https://pku-epic.github.io/Intro2CV_2024/">Introduction to Computer Vision</a>.</p><blockquote>
+<p>We’re getting to 3D vision this early because we want to introduce another modality.</p>
+</blockquote>
+<h2>3D Data</h2>
+<ol>
+<li>We divide 3D representations into implicit and explicit ones.</li>
+<li>Implicit: take binocular vision. The difference between what our two eyes see gives us a sense of depth. It’s imprecise and relative. How come relative depth is good enough for all the things we do every day? The instructor’s explanation was that we’re observing continuously. Even as we reach for something, we keep correcting the motion.</li>
+<li>Explicit: with a depth camera or LiDAR we get explicit, precise depth information, which we can pair with RGB. Anyway, 3D data can be regular (multi-view images, RGB-D, voxels) or irregular (good old triangle/quad meshes, point clouds).</li>
+</ol>
+<h2>Camera Model</h2>
+<blockquote>
+<p>We’ve actually seen this in graphics. It’s the projection matrix from view space to screen space.</p>
+</blockquote>
+<ol>
+<li>How do we come up with a camera model?
+<ol>
+<li>A sheet of photographic paper hanging in midair? Nope. Every point on the paper gets light from all over the world. It all gets mixed up and we don’t get an image.</li>
+<li>Pinhole camera: mathematically, we can write a camera model as <span class="math math-inline">\displaystyle f\left(\begin{bmatrix}x \\ y\end{bmatrix}\right)=\begin{bmatrix}x \\ y \\ z\end{bmatrix}</span>. Here’s the pinhole camera. <img alt="" decoding="async" src="/note-media/20250520155154.png"/></li>
+<li>The catch: only an infinitesimal pinhole lets light from just one point reach each position. But shrinking the aperture also makes the image darker. <img alt="" decoding="async" src="/note-media/20250520155359.png"/></li>
+<li>Paraxial refraction model: parallel rays passing through a lens converge at the focal point. Denote the object point by <span class="math math-inline">\displaystyle [x,y,z]</span> and the image point by <span class="math math-inline">\displaystyle [x^\prime,y^\prime]</span>. We have <span class="math math-inline">\displaystyle \frac{x^\prime}{z^\prime}=\frac{x}{z}</span>, <span class="math math-inline">\displaystyle \frac{y^\prime}{z^\prime}=\frac{y}{z}</span>. <img alt="" decoding="async" src="/note-media/20250520160132.png"/></li>
+<li>Defocus / barrel distortion <img alt="" decoding="async" src="/note-media/20250520160417.png"/></li>
+</ol>
+</li>
+<li>Two kinds of camera parameters: intrinsics, fixed once the camera is made, and extrinsics, which change with its position and orientation.</li>
+</ol>
+<h2>Intrinsics</h2>
+<p>Recall our model <span class="math math-inline">\displaystyle \left\{ \begin{aligned}x^\prime = f \frac{x}{z} \\ y^\prime = f \frac{y}{z}\end{aligned}\right.</span>. We put the origin of the photographic paper at <span class="math math-inline">\displaystyle (c_{x}, c_{y})</span> and multiply by <span class="math math-inline">\displaystyle (k, l)</span> to convert to pixels. For convenience let <span class="math math-inline">\displaystyle fk=\alpha, fl=\beta</span>, both in pixels. This gives us <span class="math math-inline">\displaystyle (x, y, z) \implies \left(\alpha   \frac{x}{z}+c_{x}, \beta  \frac{y}{z}+c_{y}\right)</span>. It’s nonlinear because of that “divide by <span class="math math-inline">z</span>.” We want a matrix, so in come homogeneous coordinates. The homogeneous coordinates <span class="math math-inline">\displaystyle \begin{bmatrix}x \\ y \\ w\end{bmatrix}</span> correspond to the Euclidean coordinates <span class="math math-inline">\displaystyle \left(\frac{x}{w}, \frac{y}{w}\right)</span>. Now we have the projection <span class="math math-inline">\displaystyle P^\prime=\begin{bmatrix}\alpha x+c_{x}z \\ \beta y+c_{y}z \\ z\end{bmatrix}=\begin{bmatrix}\alpha &amp; 0 &amp; c_{x} &amp; 0 \\ 0 &amp; \beta &amp; c_{y} &amp; 0 \\ 0 &amp; 0 &amp; 1 &amp; 0\end{bmatrix}\begin{bmatrix}x \\ y \\ z \\ 1\end{bmatrix}</span>. The <span class="math math-inline">\displaystyle 3\times 3</span> matrix <span class="math math-inline">\displaystyle  K</span> formed by the nonzero columns of <span class="math math-inline">\displaystyle M</span> contains all the intrinsics, and the projection simplifies to <span class="math math-inline">\displaystyle P^\prime = MP=K\begin{bmatrix}I &amp; 0\end{bmatrix}P</span>.</p>
+<h2>Extrinsics</h2>
+<blockquote>
+<p>Why didn’t any extrinsics show up in that derivation? We’ve seen this in graphics too. The projection matrix <span class="math math-inline">\displaystyle M</span> takes us from <strong>view space</strong> to screen space. The origin of <span class="math math-inline">\displaystyle (x, y,z)</span> is the camera. All we need to add is the transformation from <strong>world space</strong> to view space.</p>
+</blockquote>
+<p>Recall the conditions on a <span class="math math-inline">\displaystyle 3\times 3</span> rotation matrix <span class="math math-inline">\displaystyle R</span>. Orthogonal with no reflection <span class="math math-inline">\displaystyle \Leftrightarrow</span> <span class="math math-inline">\displaystyle R^\top R=I,\det(R)=+1</span>. In view space, i.e., camera coordinates, we have <span class="math math-inline">\displaystyle \begin{bmatrix}x_{cam} \\ y_{cam} \\ z_{cam}\end{bmatrix}=R\begin{bmatrix}x \\ y \\ z\end{bmatrix}+T</span>. In homogeneous coordinates that’s <span class="math math-inline">\displaystyle \begin{bmatrix}x_{cam} \\ y_{cam} \\ z_{cam} \\ 1\end{bmatrix}=\begin{bmatrix}R_{3\times 3} &amp; T_{3\times 1} \\ 0 &amp; 1\end{bmatrix}\begin{bmatrix}x \\ y \\ z \\ 1\end{bmatrix}</span>. Multiply on the left by the intrinsics from above and we get <span class="math math-inline">\displaystyle P^\prime_{3\times 1}=K_{3\times 3}\begin{bmatrix}R &amp; T\end{bmatrix}_{3\times 4}P_{4\times 1}</span>. Just convert the result back to Euclidean coordinates. Our camera model is now a transformation matrix from world space to screen space. Straight lines stay straight, parallel lines needn’t stay parallel, and things look bigger up close.</p>
+<p>If all the object points are very far from the camera, we can treat <span class="math math-inline">\displaystyle z</span> as roughly constant. This gives us weak perspective projection. It’s linear (is this an orthographic projection?) and easy to compute.</p>
+<p>(Okay, the very next thing the instructor introduced was orthographic projection.) Orthographic projection preserves lengths parallel to the image plane, so we can measure an object’s actual height when it’s aligned that way.</p>
+<h2>Camera Calibration</h2>
+<h3>Problem</h3>
+<p>Let’s look at <span class="math math-inline">\displaystyle K,R,T</span>. Put the three together and we get this whole mess. <span class="math math-display">M=\left(
+\begin{array}
+{cc}\alpha\boldsymbol{r}_1^T-\alpha\cot\theta\boldsymbol{r}_2^T+u_0\boldsymbol{r}_3^T &amp; \alpha t_x-\alpha\cot\theta t_y+u_0t_z \\
+\frac{\beta}{\sin\theta}\boldsymbol{r}_2^T+v_0\boldsymbol{r}_3^T &amp; \frac{\beta}{\sin\theta}t_y+v_0t_z \\
+\boldsymbol{r}_3^T &amp; t_z
+\end{array}\right)_{3\times4}</span></p>
+<p>Or we could just look at the original definitions. <span class="math math-display">\mathbf{K}=
+\begin{bmatrix}
+\alpha &amp; -\alpha\cot\theta &amp; \mathrm{u}_\mathrm{o} \\
+0 &amp; \frac{\beta}{\sin\theta} &amp; \mathrm{v}_\mathrm{o} \\
+0 &amp; 0 &amp; 1
+\end{bmatrix}\quad\mathbf{R}=
+\begin{bmatrix}
+\mathbf{r}_1^\mathrm{T} \\
+\mathbf{r}_2^\mathrm{T} \\
+\mathbf{r}_3^\mathrm{T}
+\end{bmatrix}\quad\mathbf{T}=
+\begin{bmatrix}
+\mathbf{t}_\mathrm{x} \\
+\mathbf{t}_\mathrm{y} \\
+\mathbf{t}_\mathrm{z}
+\end{bmatrix}</span></p>
+<p><span class="math math-inline">\displaystyle T</span> has three degrees of freedom, <span class="math math-inline">\displaystyle R</span> actually has only three, and <span class="math math-inline">\displaystyle K</span> has five: <span class="math math-inline">\displaystyle \alpha</span>, <span class="math math-inline">\displaystyle \beta</span>, <span class="math math-inline">\displaystyle u_{0}</span>, <span class="math math-inline">\displaystyle v_{0}</span> and <span class="math math-inline">\theta</span>. So solving for <span class="math math-inline">\displaystyle M</span> amounts to recovering 11 unknowns from images. Introduce a <strong>calibration rig</strong> and take its coordinate system as our world coordinates. For each landmark in <span class="math math-inline">\displaystyle P_{1}\dots P_{n}</span> we know</p>
+<ol>
+<li>its coordinates on the rig,</li>
+<li>its coordinates in the photograph.</li>
+</ol>
+<p>We need at least <span class="math math-inline">\displaystyle n=6</span>, i.e., six correspondences. Each <span class="math math-inline">\displaystyle P</span> gives us <span class="math math-inline">\displaystyle (x,y)</span> and hence two equations. That’s 12 equations for 12 matrix entries, up to scale. Usually we pick an <span class="math math-inline">\displaystyle n</span> greater than six for cross-validation.</p>
+<h3>Solution</h3>
+<p>A bit of algebra later ⇒ the system we want to solve is <span class="math math-inline">\displaystyle \boldsymbol{Pm}=0</span>, where <span class="math math-inline">\displaystyle \boldsymbol{m}=\begin{bmatrix}m_{1}^\top \\ m_{2}^\top \\ m_{3}^\top\end{bmatrix}_{12 \times 1}</span>. Just as in the least squares problems we did before, use SVD to minimize <span class="math math-inline">\displaystyle |\boldsymbol{Pm}|^2</span> subject to <span class="math math-inline">\displaystyle |m|^{2}=1</span>. Write the SVD of P as <span class="math math-inline">\displaystyle UDV^\top</span>. The last column of V gives us <span class="math math-inline">\displaystyle \boldsymbol{m}</span>, from which we recover <span class="math math-inline">\displaystyle K, R, T</span>.</p>
+<p>Note that we need at least two nonparallel checkerboards here. <span class="math math-inline">\displaystyle K</span> contains the FoV. Once you notice that one checkerboard alone can’t determine the FoV, you know why we can’t recover <span class="math math-inline">\displaystyle K</span>.</p>
+<p>Our calibration so far assumes the paraxial refraction model. For a wide-angle camera we’d need to correct for distortion, which is outside the scope of this lecture.</p>
+<h3>Example</h3>
+<p><img alt="" decoding="async" src="/note-media/20250520171820.png"/>
+<img alt="" decoding="async" src="/note-media/20250520171839.png"/></p>
+<h3>Metrics</h3>
+<p>Given a test set with annotated 3D and 2D positions, compare the predicted 3D positions with the annotations using, say, MSE. <img alt="" decoding="async" src="/note-media/20250520172144.png"/></p>
+<p>A lot of the errors above fall within one pixel. That’s pretty accurate! As for the purple checkerboard, maybe…</p>
+<ol>
+<li>the intersections were annotated incorrectly,</li>
+<li>or, more likely, something’s wrong with <span class="math math-inline">\displaystyle R,T</span>, since <span class="math math-inline">\displaystyle K</span> is shared with the other boards.</li>
+</ol>
+<h2>Depth Image</h2>
+<p>Depth is <span class="math math-inline">\displaystyle H\times W\times 1</span> data. Raw LiDAR gives us ray depth (spherical coordinates), but the depth images we usually talk about actually store z depth (cylindrical coordinates)!</p>
+<p>We need the intrinsics to turn a depth image into <span class="math math-inline">\displaystyle (x,y,z)</span>, so by itself it isn’t really 3D data. Back-project the depth image to <span class="math math-inline">\displaystyle (x,y,z)</span> and we finally have a point cloud.</p>
+<h3>Review</h3>
+<p>Last time we said it takes a depth image plus <span class="math math-inline">\displaystyle K,R,T</span> to get real 3D. A z depth alone doesn’t tell us distances in world coordinates. Say you point at <span class="math math-inline">\displaystyle (u,v)</span> in the image and tell me its z depth or ray depth is <span class="math math-inline">\displaystyle d</span>. Which point in the real world is that? We need the camera intrinsics to back-project it first.</p>
+<h3>Sensors</h3>
+<p>A quick look at depth sensors. Their parameters include the FoV, near plane and far plane of the view frustum. We use stereo cameras a lot in the lab (left). On the right is structured light, a variation on stereo with one RGB camera, one IR projector and two IR receivers. <img alt="" decoding="async" src="/note-media/20250521163616.png"/></p>
+<h3>Stereo Sensors</h3>
+<p>The most basic way to get depth with a stereo camera:</p>
+<ol>
+<li>Find the same point on the left and right image planes.</li>
+<li>Rectify the images to align the <span class="math math-inline">\displaystyle y</span> coordinates. The horizontal positions are now <span class="math math-inline">\displaystyle u, u^\prime</span>.</li>
+<li><span class="math math-inline">\displaystyle u-u^{\prime}</span> is the disparity.</li>
+<li>Similar triangles give us z depth.</li>
+</ol>
+<p>Of course, how do we find the same point in both images (correspondence)? We can match traditional feature descriptors (or use a neural network, of course). We’ve also covered Harris corner detection.</p>
+<p>There are blind spots too, parts of the scene visible to only one eye. That’s missing disparity, and we can’t compute depth there.</p>
+<p><strong>Cons:</strong> A lot of correspondences are hard to find and inaccurate. Imagine a textureless whiteboard. How do you tell which point goes with which? Even human eyes have a hard time with that. Now imagine a mirror or a pane of glass. At the same point on the surface the two eyes may be seeing entirely different things (specular reflection or refraction). So:</p>
+<ul>
+<li>Stereo works well on diffuse (Lambertian) surfaces.</li>
+<li>For whiteboards, mirrors and transparent surfaces, two visible-light RGB images alone just won’t do.</li>
+</ul>
+<h3>Structured Light</h3>
+<p>The natural idea is to project some features ourselves (draw them on the textureless surface). Now we can locate points even without texture. This is active stereo.</p>
+<p>Projecting a pattern of infrared dots that are easy to locate and match gives us structured light. <img alt="" decoding="async" src="/note-media/20250521164923.png"/></p>
+<p><strong>Cons:</strong> This still doesn’t solve the mirror/glass problem. Another big one: a stronger IR source in the scene (the sun!) can seriously interfere with the IR image. Very dark, light-absorbing materials can make it fail too. <img alt="" decoding="async" src="/note-media/20250521165159.png"/></p>
+<blockquote>
+<p>Quiz: Why does LiDAR give us ray depth while stereo naturally gives us z depth? Can LiDAR handle mirrors and transparent surfaces?</p>
+</blockquote>
+<h2>Voxels</h2>
+<p><strong>Pros</strong></p>
+<ol>
+<li><span class="math math-inline">\displaystyle H\times W\times D</span> is very regular and easy to index.</li>
+</ol>
+<p><strong>Cons</strong></p>
+<ol>
+<li>Going from <span class="math math-inline">\displaystyle O(n^2)</span> to <span class="math math-inline">\displaystyle O(n^3)</span> is quite a leap. Increasing the resolution gets expensive very quickly, and it eats up memory.</li>
+</ol>
+<h2>Mesh</h2>
+<blockquote>
+<p>We’re all too familiar with this one. A few scattered notes.</p>
+</blockquote>
+<ol>
+<li>Triangles or quads make up the surface of a geometric object. There’s precision, resolution and LoD.</li>
+<li>Triangles are ideal for tessellation. Quads are popular because they’re nice and regular to model with.</li>
+<li>Think of a mesh as a <strong>graph</strong> <span class="math math-inline">\displaystyle \{vertex, edge\}</span>. We can represent it by
+<ol>
+<li><span class="math math-inline">\displaystyle V=\{v_{1},v_{2},\dots,v_{n}\}\in \mathbb{R}^3</span></li>
+<li><span class="math math-inline">\displaystyle E=\{e_{1},e_{2},\dots,e_{k}\}\in V\times V</span>, drawn from the Cartesian product of <span class="math math-inline">\displaystyle V</span> and <span class="math math-inline">\displaystyle V</span></li>
+<li><span class="math math-inline">\displaystyle F=\{f_{1},f_{2},\dots,f_{m}\}\in V\times V\times V</span></li>
+</ol>
+</li>
+<li>Of course we could also study PBR, path tracing and the rendering pipeline as aspects of meshes. We’ll leave those alone today.</li>
+<li>File format: <strong>OBJ</strong> <img alt="" decoding="async" src="/note-media/20250521171739.png"/>
+Interestingly, the vertices of each triangle aren’t listed in an arbitrary order. The right-hand rule determines the orientation of the face and its normal.</li>
+<li><strong>Geodesic distance</strong>: the shortest distance along the surface from one point to another. Finding shortest paths on meshes is quite a pain. One approach is the Fast Marching Method.</li>
+</ol>
+<h2>Point Cloud</h2>
+<ol>
+<li><span class="math math-inline">\displaystyle \mathbb{N}^3</span>, unordered. More accurately a set than a vector.</li>
+<li><strong>Pros:</strong> easy to store and understand. <strong>Cons:</strong> no surface information.</li>
+<li>“A surface is a 2D manifold. A point cloud is a sampling of that surface.”</li>
+</ol>
+<h3>Sampling Strategy: Uniform Sampling</h3>
+<p>First define the task. We want to convert a mesh into a point cloud, so we need a uniform sampling strategy. Specifically:</p>
+<ol>
+<li>Weight the probability of picking a triangle by its area.</li>
+<li>Within a triangle, for any subregion of area <span class="math math-inline">\displaystyle S^\prime</span>, the number of samples <span class="math math-inline">\displaystyle n</span> should satisfy <span class="math math-inline">\displaystyle \frac{n}{N}=\frac{S^\prime}{S}</span>.</li>
+</ol>
+<p><em>Step 1</em> is easy. <em>Step 2</em> takes a bit of thought. One way is to mirror the triangle into a parallelogram, sample <span class="math math-inline">\displaystyle (a_{1},a_{2})</span> independently and uniformly along its two sides, and if the resulting point <span class="math math-inline">\displaystyle v_{1}a_{1}+v_{2}a_{2}</span> falls in the mirrored triangle, just flip it back.
+<img alt="" decoding="async" src="/note-media/20250521190451.png"/></p>
+<p><strong>Cons:</strong> It’s uniform only in expectation. There’s no guarantee it’ll actually look uniform. Some places just get lucky and end up denser. <img alt="" decoding="async" src="/note-media/20250521190954.png"/>
+What we’d really like: <img alt="" decoding="async" src="/note-media/20250521191010.png"/></p>
+<h3>Sampling Strategy: Iterative Furthest Point Sampling</h3>
+<p>Let’s define the task a little better (Farthest Point Sampling, FPS). Find a distribution maximizing the sum of distances over all <span class="math math-inline">\displaystyle \frac{n(n-1)}{2}</span> pairs. Unfortunately this is NP-hard, so a polynomial-time solution is hard to come by. One greedy approximation is iterative FPS. Step 1: oversample n candidates at a higher density than we want. Step 2: pick any point, then the point farthest from it, then the point farthest from the two we have (by distance to the nearer one), …, up to point k. This takes roughly <span class="math math-inline">\displaystyle O(nk)</span>. <img alt="" decoding="async" src="/note-media/20250521192022.png"/></p>
+<blockquote>
+<p>I think this might be the instructor’s own work.</p>
+</blockquote>
+<h3>Distance Metrics</h3>
+<p><img alt="" decoding="async" src="/note-media/20250521192345.png"/></p>
+<p>Distances on irregular data are tricky. It really depends on the task. Two examples:</p>
+<ol>
+<li><strong>Chamfer distance</strong> (<span class="math math-inline">\displaystyle O(n^2)</span>), defined as <span class="math math-inline">\displaystyle d_{CD}(S_{1}, S_{2})=\sum_{x\in S_{1}}\min_{y\in S_{2}}||x-y||_{2}+\sum_{y\in S_{2}}\min_{x\in S_{1}}||x-y||_{2}</span></li>
+<li><strong>Earth Mover’s distance</strong> (hard), defined as <span class="math math-inline">\displaystyle d_{EMD}(S_{1},S_{2})=\min_{\phi:S_{1}\to S_{2}}\sum_{x\in S_{1}}||x-\phi(x)||_{2}</span>, where <span class="math math-inline">\displaystyle \phi:S_{1}\to S_{2}</span> is a bijection.</li>
+</ol>
+<p>Chamfer only cares who’s closest. There’s no supply and demand, so it’s relatively insensitive to sampling. EMD needs one-to-one matches. If demand exceeds supply somewhere, a point might have to travel a long way to find a friend. So it’s highly sensitive to sampling.</p>
+<h2>3D Deep Learning</h2>
+<blockquote>
+<p>Problem: how do we define a CNN for a point cloud?</p>
+</blockquote>
+<blockquote>
+<p>Let me think out loud for a minute. The input is an unordered bunch of <span class="math math-inline">\displaystyle (x,y,z)</span> points. If I think of convolution as a Gaussian blur, a weighted average with trainable weights, then convolution here ought to look like <span class="math math-inline">\displaystyle \sum_{i} w_{i}(x_{i}, y_{i}, z_{i})</span>. I can imagine it clustering a group of points in space (?) and mapping them to another point. That should condense the information. But how do we pick the indices <span class="math math-inline">\displaystyle i</span>? We definitely can’t take consecutive indices like a 1D CNN. The points are unordered! If we want to process nearby points together, maybe sort them first so every contiguous interval of <span class="math math-inline">\displaystyle i</span> corresponds to a clump of points? Sounds fine so far. Our input_size is <span class="math math-inline">\displaystyle (C\times 3\times N)</span> and we’re effectively running a 2D CNN with a <span class="math math-inline">\displaystyle (3\times n)</span> window. But wait! How would we even do that sort? In a 2D image we can move along u or v, so we visit every (u, v). That doesn’t work here! With my ordering, each point appears only as many times as the window size <span class="math math-inline">\displaystyle n</span>. I’m very doubtful we’d capture the right features. If we worked on the surface, maybe I’d want something like this? <img alt="" decoding="async" src="/note-media/20250521200256.png"/>
+Would we have to unfold the point cloud along the surface first? That sounds awfully complicated… What if we worked with volumes? <img alt="" decoding="async" src="/note-media/20250521200554.png"/>
+Then each fixed-size volume would seem to contain a different number of points.</p>
+</blockquote>
+<p>The problem with <span class="math math-inline">\displaystyle 3\times N</span> + MLP: sort by <span class="math math-inline">\displaystyle x</span>, then <span class="math math-inline">\displaystyle y</span>, then <span class="math math-inline">\displaystyle z</span>, for example. Swap any two points and the features fall apart. <img alt="" decoding="async" src="/note-media/20250521203600.png"/></p>
+<h3>PointNet (Qi et al. 2017, CVPR)</h3>
+<ol>
+<li>Symmetric functions: we want to build a neural network out of permutation-invariant functions like sum, average and max.</li>
+<li>The key idea: <img alt="" decoding="async" src="/note-media/20250521212414.png"/><img alt="" decoding="async" src="/note-media/20250521212129.png"/></li>
+<li>The transform turned out to be of little use.</li>
+</ol>
+<p>Some pretty amazing numbers:</p>
+<ol>
+<li>Params −80%</li>
+<li>FLOPs −88%</li>
+<li>Robust to resolution (less than a 2% drop in accuracy with 50% of the data missing!)</li>
+</ol>
+<p>Why so robust? Function g throws away an awful lot of redundant information. The visualization shows that the network learned to pick out critical points on its own. It’s also very robust to the total number of points n (that clever C-dimensional feature construction is completely permutation-invariant). <img alt="" decoding="async" src="/note-media/20250521213521.png"/></p>
+<p><strong>Cons:</strong> Points don’t interact with their neighbors, so the network misses local features and doesn’t gain much accuracy over a 3D CNN. Point clouds are all centered at the origin. Move every point up by one unit and all the features change. The results are terrible.</p>
+<h3>PointNet++ (Qi et al., NIPS 17)</h3>
+<p>The focus is local feature extraction. TL;DR:</p>
+<ol>
+<li>Hierarchical feature extraction</li>
+<li>Relative coordinates only</li>
+</ol>
+<p><em>Ball query</em>
+<img alt="" decoding="async" src="/note-media/20250521214535.png"/></p>
+<ol>
+<li>Ball size is a hyperparameter. Set a maximum of k points per ball.</li>
+<li>More than k points ⇒ randomly pick k.</li>
+<li>Fewer than k ⇒ copy and paste a few.</li>
+<li>Feed the <strong>relative coordinates</strong> <span class="math math-inline">\displaystyle (u,v)</span> of the k points into PointNet to get a local feature <span class="math math-inline">\displaystyle f</span>. Add the center coordinates to get a feature point <span class="math math-inline">\displaystyle (x_{0}, y_{0}, f)</span>.</li>
+</ol>
+<p>That’s one set abstraction step: FPS + grouping + PointNet.</p>
+<p><em>Classification</em>
+<img alt="" decoding="async" src="/note-media/20250521214955.png"/></p>
+<p><em>Segmentation</em>
+<img alt="" decoding="async" src="/note-media/20250521215015.png"/></p>
+<p>Some particularly nice segmentation results
+<img alt="" decoding="async" src="/note-media/20250521215405.png"/></p>
+<blockquote>
+<p>Quiz: Which has more capacity, PointNet or convolution?</p>
+</blockquote>
+<p>PointNet treats every point in the ball alike and loses information about relative position. Convolution doesn’t. It’s as if PointNet applied the same MLP to every pixel in the receptive field and convolution applied different MLPs. PointNet is isotropic, convolution anisotropic.</p>
+<p>Why is making PointNet anisotropic so hard? We’d essentially need an MLP field <span class="math math-inline">\displaystyle f(X_{r})</span> over relative coordinates. People have tried a few things.</p>
+<ol>
+<li>HyperNet: use another network to predict the parameters of the MLP field.</li>
+<li>KPConv: distribute 16 kernels in the ball (forming an MLP field). If a point doesn’t land exactly on a kernel, linearly interpolate between nearby kernels.</li>
+</ol>
+<h2>3D Conv</h2>
+<p>I’d still like to solve this with voxels + convolution. Getting anisotropy for free is just so much cleaner and more elegant. The old problem is that 3D convolution is too expensive, and voxelizing an ordinary object at low resolution loses a lot of information. Can we keep the anisotropy and the memory footprint small at the same time?</p>
+<h3>Sparse Convolution</h3>
+<p>Let’s keep just the voxels on the <strong>surface of the object</strong>, throw away the rest and treat them as zeros.</p>
+<p><img alt="" decoding="async" src="/note-media/20250521221311.png"/></p>
+<p>Everything looks great. It’s efficient, supports indexing, costs about as much as Conv2d and has the same translation equivariance. The one downside is discretization error (not much of an issue in practice). The implementation is tricky, though. There’s a lot of engineering involved. SparseConv is currently the most common approach in industry. At small scales (robotic grasping) we can try PointNet first. At larger scales (autonomous driving) people like sparse convolution.</p>
+<blockquote>
+<p>Other interesting things we won’t cover this year: mesh generation, which requires taking gradients with respect to a mesh, implicit functions, NeRF and 3DGS.</p>
+</blockquote>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script></div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="Back to top" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="Search" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="Toggle theme" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+
+<html class="font-sans scroll-smooth" data-layout="right" lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="oklch(96% 0.005 298)" name="theme-color"/>
+<title>Introduction to 3D Vision - Saucejiang's blog</title>
+<!-- Favicon -->
+<!-- Font Preloads (th:href resolves to /themes/theme-retypeset/assets/...) -->
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Black-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/Snell-Bold-SF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-VF.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/themes/theme-retypeset/assets/fonts/STIX-Italic-VF.woff2" rel="preload" type="font/woff2"/>
+<!-- Font CSS (loaded separately, not bundled by Vite, so relative URLs resolve correctly) -->
+<link href="/themes/theme-retypeset/assets/styles/font.css" rel="stylesheet"/>
+<!-- Inline theme + motion initialization to prevent FOUC (must run before CSS) -->
+<script>
+    ;(function() {
+      var colorMode = "system"
+      var saved = localStorage.getItem('theme')
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      var isDark
+      if (saved) {
+        isDark = saved === 'dark'
+      } else if (colorMode === 'dark') {
+        isDark = true
+      } else if (colorMode === 'light') {
+        isDark = false
+      } else {
+        isDark = prefersDark
+      }
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', 'oklch(22% 0.005 298)')
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reduce-motion')
+      }
+    })()
+  </script>
+<!-- CSS Styles (all bundled via Vite/UnoCSS, includes preset-theme dark mode) -->
+<link href="/themes/theme-retypeset/assets/dist/style.css?v=1.0.3" rel="stylesheet"/>
+<!-- Custom Head from settings -->
+<!-- Theme Settings for JavaScript -->
+<script id="theme-settings" type="application/json">
+    {
+      "colorMode": "system",
+      "fontStyle": "sans",
+      "enableTransition": false,
+      "customCss": ""
+    }
+  </script>
+<!-- Scripts -->
+<script defer="" src="/themes/theme-retypeset/assets/dist/main.iife.js?v=1.0.3"></script>
+<meta content="Halo 2.23.1" name="generator"/><meta content="本文是我学习课程 Introduction to Computer Vision 的部分笔记。 从相机模型、标定和深度图，一直讲到点云、PointNet++ 和 Sparse Convolution。" name="description"/><!-- plugin-shiki start -->
+<!-- plugin-shiki end -->
+<!-- plugin-editor-hyperlink-card start -->
+<!-- plugin-editor-hyperlink-card end -->
+<!-- PluginSearchWidget start -->
+<!-- PluginSearchWidget end -->
+<!-- plugin-comment-widget start -->
+<!-- plugin-comment-widget end -->
+<!-- plugin-katex start -->
+<link href="/plugins/plugin-katex/assets/static/katex.min.css?version=3.0.0" rel="stylesheet"/>
+<script src="/plugins/plugin-katex/assets/static/katex.min.js?version=3.0.0"></script>
+<!-- plugin-katex end -->
+<link href="https://chiangfish.github.io/en/archives/introduction-to-3d-vision/" hreflang="en" rel="alternate"/><link href="https://chiangfish.github.io/archives/introduction-to-3d-vision/" hreflang="zh-CN" rel="alternate"/><link href="https://chiangfish.github.io/archives/introduction-to-3d-vision/" rel="canonical"/><script defer="" src="/search.js"></script><style>article pre{overflow:auto;padding:1rem;background:#8881;border:1px solid #8883;border-radius:.5rem;font-size:.875em;white-space:pre} #post-content{overflow-wrap:anywhere} #post-content .math-inline{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em 0} video{max-width:100%} .katex-display{overflow-x:auto;overflow-y:hidden;padding:.25em 0}</style><style>#post-content>div:first-child{position:relative}#post-content .math-inline>.katex{display:inline-block;padding:.22em 0}#post-content a{word-break:normal;overflow-wrap:break-word}#post-content .scroll-table{position:relative}#post-content img{display:block;max-width:100%;height:auto;margin:1.25rem auto}#post-content .math-display{display:block;max-width:100%}#post-content .math-inline{padding:.22em 0;max-width:100%;overflow-y:hidden}#post-content .scroll-table{overflow:auto;margin:1em 0}#post-content table{min-width:42rem;width:100%;display:table}#post-content td,#post-content th{border:1px solid #8885;padding:.65em;text-align:left}#post-content td .math-inline{display:block;max-width:22rem}#post-content li,#post-content p{min-width:0}#post-content pre{white-space:pre;overflow:auto}#post-content h2,#post-content h3{line-height:1.4}</style></head>
+<body>
+<div class="content-wrapper mx-auto max-w-205.848 min-h-vh w-full min-h-dvh" lg="my-20 max-w-[min(calc(75vw-16rem),44rem)] min-h-full p-0" p="x-[min(7.25vw,3.731rem)] y-10">
+<!-- Header -->
+<header class="sidebar-column lg:uno-desktop-column lg:top-20 cjk:tracking-wide mb-10.8">
+<!-- Site Title: h2 on post pages, h1 on other pages -->
+<h2 class="font-bold font-title mb-2.8 mt-3 text-5.375 c-secondary lg:mb-1.8 lg:mt-0 lg:text-9 lg:c-primary">
+<div class="box-content inline-block pr-1" data-disable-theme-toggle-transition="">
+<a href="/" id="site-title-link">
+<span>Saucejiang's blog</span>
+</a>
+</div>
+</h2>
+<!-- Subtitle -->
+</header>
+<!-- Navbar -->
+<nav aria-label="站点导航" class="sidebar-column mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar lg:uno-desktop-column lg:text-4 lg:bottom-[min(9.04rem+3.85vw,12.5rem)] cjk:tracking-wide">
+<ul>
+<li>
+<a class="highlight-static c-primary font-bold after:bottom-0.7em" href="/">文章</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/tags/">标签</a>
+</li>
+<li>
+<a class="highlight-hover transition-[colors,font-weight] after:bottom-0.7em hover:c-primary hover:font-bold" href="/categories/">分类</a>
+</li>
+<li><a class="highlight-hover" data-no-transition="" href="/en/archives/introduction-to-3d-vision/" hreflang="en" lang="en">EN</a></li></ul></nav>
+<!-- Main Content -->
+<main class="mb-10">
+<article class="heti" data-post-name="introduction-to-3d-vision">
+<!-- Back Button + Title wrapper (matching original) -->
+<div class="relative">
+<!-- Go Back Button (desktop only) -->
+<button aria-label="返回" class="hidden" id="back-button" lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!" type="button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"></path>
+</svg>
+</button>
+<!-- Title -->
+<h1 class="post-title">
+<span>Introduction to 3D Vision</span>
+</h1>
+</div>
+<!-- Date -->
+<div class="mb-17.2 block c-primary font-time" id="post-date">
+<time datetime="2025-06-14">2025-06-14</time>
+</div>
+<!-- TOC (CSS-only accordion matching original TOC.astro) -->
+<div class="mb-6 uno-round-border bg-secondary/5 2xl:fixed 2xl:left-0 2xl:top-44.5 2xl:max-w-[min(calc(50vw-38rem),13rem)] 2xl:border-none 2xl:bg-secondary/0" data-toc-pending="" id="toc-container">
+<!-- Checkbox toggle (always rendered for mobile accordion; desktop behavior controlled by CSS) -->
+<input class="toc-toggle-input" id="toc-toggle" type="checkbox"/>
+<!-- Mobile header (always shown on mobile) + Desktop toggle icon (collapsible only) -->
+<div class="relative h-12 w-full">
+<label class="absolute inset-0 flex cursor-pointer items-center 2xl:static 2xl:flex 2xl:c-secondary/60 2xl:transition-colors 2xl:ease-out 2xl:hover:c-primary" for="toc-toggle">
+<span id="toc-mobile-text">目录</span>
+<svg aria-hidden="true" class="ml-4 hidden aspect-square w-4.2 2xl:mt-4 2xl:block 2xl:origin-center 2xl:active:scale-90!" fill="currentColor" id="toc-desktop-icon" viewbox="0 0 24 24">
+<path d="M3 4H21V6H3V4ZM3 11H15V13H3V11ZM3 18H21V20H3V18Z"></path>
+</svg>
+</label>
+</div>
+<div id="toc-accordion-wrapper">
+<nav aria-label="目录" id="toc-accordion-content">
+<ul id="toc-links-list"></ul>
+</nav>
+</div>
+</div>
+<!-- Mobile sidebar TOC: ribbon trigger + overlay -->
+<!-- Content -->
+<div id="post-content">
+<div><p>本文是我学习课程 <a href="https://pku-epic.github.io/Intro2CV_2024/">Introduction to Computer Vision</a> 的部分笔记。</p><blockquote>
+<p>我们很早地开始讲 3D Vision 是因为要引入多模态 modality</p>
+</blockquote>
+<h2>3D Data</h2>
+<ol>
+<li>我们把3d representation分成implicit隐式立体和explicit显式立体</li>
+<li>implicit：例如双目视觉通过双眼视角差产生立体视觉就是隐式3d，并不精确，是相对感知；为什么相对感知能完成生活中的各种任务？老师的解释是人眼在进行连续观测，在伸手的过程中能不断修正</li>
+<li>explicit：Depth Cam/LiDAR都是RGB+Depth的，给出显式的精确的深度信息；总之，这样的3d data既有regular data（multi-view的，rgbd的，体素的），也有irregular data（经典的三角面/四边面mesh，点云point cloud）</li>
+</ol>
+<h2>Camera Model</h2>
+<blockquote>
+<p>我们其实在图形学里学过这个：从观察空间到屏幕空间的投影矩阵</p>
+</blockquote>
+<ol>
+<li>建立相机Model的Idea
+<ol>
+<li>空气中的一张相纸？不可以，相纸上的每个点会接收到世界上各处射来的所有光，不同来源的光混杂在一起，不能成像</li>
+<li>Pinhole camera：一个相机模型可以数学化为<span class="math math-inline">\displaystyle f\left(\begin{bmatrix}x \\ y\end{bmatrix}\right)=\begin{bmatrix}x \\ y \\ z\end{bmatrix}</span>，Pinhole Camera是<img alt="" decoding="async" src="/note-media/20250520155154.png"/></li>
+<li>Pinhole Cam Cons：只有无限小的小孔能让一个位置的光只来自于一点；减小aperture size又与光度矛盾<img alt="" decoding="async" src="/note-media/20250520155359.png"/></li>
+<li>Paraxial Refraction Model 近轴折射模型：根据所有平行光通过lens会汇聚在焦点上，物点记作<span class="math math-inline">\displaystyle [x,y,z]</span>，像点记作<span class="math math-inline">\displaystyle [x^\prime,y^\prime]</span>， 有<span class="math math-inline">\displaystyle \frac{x^\prime}{z^\prime}=\frac{x}{z}</span>, <span class="math math-inline">\displaystyle \frac{y^\prime}{z^\prime}=\frac{y}{z}</span> <img alt="" decoding="async" src="/note-media/20250520160132.png"/></li>
+<li>虚焦/桶形畸变<img alt="" decoding="async" src="/note-media/20250520160417.png"/></li>
+</ol>
+</li>
+<li>两种相机参数：Intrinsics，相机的内在参数，制造好就不变了；Extrinsics，外在参数，随空间位置和朝向变化</li>
+</ol>
+<h2>Intrinsics</h2>
+<p>回顾刚才建立的Model <span class="math math-inline">\displaystyle \left\{ \begin{aligned}x^\prime = f \frac{x}{z} \\ y^\prime = f \frac{y}{z}\end{aligned}\right.</span>, 我们一方面令相纸原点为 <span class="math math-inline">\displaystyle (c_{x}, c_{y})</span>, 一方面乘上 <span class="math math-inline">\displaystyle (k, l)</span> 把量纲化为pixel，并为了方便令 <span class="math math-inline">\displaystyle fk=\alpha, fl=\beta</span>，两个常量的量纲都是 [pixel] 从而得到相机模型 <span class="math math-inline">\displaystyle (x, y, z) \implies \left(\alpha   \frac{x}{z}+c_{x}, \beta  \frac{y}{z}+c_{y}\right)</span>，这是一个非线性变换，因为存在一个「除以<span class="math math-inline">z</span>」。我们需要将它表达为矩阵形式，为此，引入齐次坐标(Homogeneous Coordinate)，齐次坐标 <span class="math math-inline">\displaystyle \begin{bmatrix}x \\ y \\ w\end{bmatrix}</span>对于欧几里得坐标 <span class="math math-inline">\displaystyle \left(\frac{x}{w}, \frac{y}{w}\right)</span>，就得到投影矩阵 <span class="math math-inline">\displaystyle P^\prime=\begin{bmatrix}\alpha x+c_{x}z \\ \beta y+c_{y}z \\ z\end{bmatrix}=\begin{bmatrix}\alpha &amp; 0 &amp; c_{x} &amp; 0 \\ 0 &amp; \beta &amp; c_{y} &amp; 0 \\ 0 &amp; 0 &amp; 1 &amp; 0\end{bmatrix}\begin{bmatrix}x \\ y \\ z \\ 1\end{bmatrix}</span>, 投影矩阵<span class="math math-inline">\displaystyle M</span> 中除去全 0 列的 <span class="math math-inline">\displaystyle 3\times 3</span> 矩阵 <span class="math math-inline">\displaystyle  K</span> 蕴含了所有相机的内参信息，投影过程也简化为 <span class="math math-inline">\displaystyle P^\prime = MP=K\begin{bmatrix}I &amp; 0\end{bmatrix}P</span></p>
+<h2>Extrinsics</h2>
+<blockquote>
+<p>为什么上面的推导没有任何外参？我们也在图形学中接触了，刚才的投影矩阵 <span class="math math-inline">\displaystyle M</span> 是从 <strong>观察空间</strong> 到屏幕空间的，<span class="math math-inline">\displaystyle (x, y,z)</span> 的原点是相机，所以我们只用再引入从 <strong>世界空间</strong> 到观察空间的变换矩阵就可以了</p>
+</blockquote>
+<p>回顾 <span class="math math-inline">\displaystyle 3\times 3</span> 旋转矩阵 <span class="math math-inline">\displaystyle R</span> 满足的条件：不含镜像的正交矩阵 <span class="math math-inline">\displaystyle \Leftrightarrow</span> <span class="math math-inline">\displaystyle R^\top R=I,\det(R)=+1</span> ；观察空间/相机坐标系满足 <span class="math math-inline">\displaystyle \begin{bmatrix}x_{cam} \\ y_{cam} \\ z_{cam}\end{bmatrix}=R\begin{bmatrix}x \\ y \\ z\end{bmatrix}+T</span>，再写成齐次的就是 <span class="math math-inline">\displaystyle \begin{bmatrix}x_{cam} \\ y_{cam} \\ z_{cam} \\ 1\end{bmatrix}=\begin{bmatrix}R_{3\times 3} &amp; T_{3\times 1} \\ 0 &amp; 1\end{bmatrix}\begin{bmatrix}x \\ y \\ z \\ 1\end{bmatrix}</span>，左乘前面Intrinsics的成分即 <span class="math math-inline">\displaystyle P^\prime_{3\times 1}=K_{3\times 3}\begin{bmatrix}R &amp; T\end{bmatrix}_{3\times 4}P_{4\times 1}</span>，得到的齐次坐标转换为欧几里得坐标即可；结果的相机模型是一个从世界空间到屏幕空间的变换矩阵，它保直线，不保平行，近大远小。</p>
+<p>如果所有物点都离相机特别远，我们就近似认为<span class="math math-inline">\displaystyle z</span>是一个常数，此时得到的变换成为Weak Perspective Projection，它是纯线性的（它是一个正交投影？），好算。</p>
+<p>（好吧，老师接下来立刻介绍了正交投影）Orthographic正交投影是保留与成像平面平行的长度，这时候可以测量物体的真实高度</p>
+<h2>Camera Calibration</h2>
+<h3>Problem</h3>
+<p>分析<span class="math math-inline">\displaystyle K,R,T</span>: 合并它们三个是这么一坨东西 <span class="math math-display">M=\left(
+\begin{array}
+{cc}\alpha\boldsymbol{r}_1^T-\alpha\cot\theta\boldsymbol{r}_2^T+u_0\boldsymbol{r}_3^T &amp; \alpha t_x-\alpha\cot\theta t_y+u_0t_z \\
+\frac{\beta}{\sin\theta}\boldsymbol{r}_2^T+v_0\boldsymbol{r}_3^T &amp; \frac{\beta}{\sin\theta}t_y+v_0t_z \\
+\boldsymbol{r}_3^T &amp; t_z
+\end{array}\right)_{3\times4}</span>
+或者关注原始定义<span class="math math-display">\mathbf{K}=
+\begin{bmatrix}
+\alpha &amp; -\alpha\cot\theta &amp; \mathrm{u}_\mathrm{o} \\
+0 &amp; \frac{\beta}{\sin\theta} &amp; \mathrm{v}_\mathrm{o} \\
+0 &amp; 0 &amp; 1
+\end{bmatrix}\quad\mathbf{R}=
+\begin{bmatrix}
+\mathbf{r}_1^\mathrm{T} \\
+\mathbf{r}_2^\mathrm{T} \\
+\mathbf{r}_3^\mathrm{T}
+\end{bmatrix}\quad\mathbf{T}=
+\begin{bmatrix}
+\mathbf{t}_\mathrm{x} \\
+\mathbf{t}_\mathrm{y} \\
+\mathbf{t}_\mathrm{z}
+\end{bmatrix}</span></p>
+<p><span class="math math-inline">\displaystyle T</span>有3个自由度，<span class="math math-inline">\displaystyle R</span>事实上只有3个自由度，<span class="math math-inline">\displaystyle K</span>有<span class="math math-inline">\displaystyle \alpha</span>, <span class="math math-inline">\displaystyle \beta</span>, <span class="math math-inline">\displaystyle u_{0}</span>, <span class="math math-inline">\displaystyle v_{0}</span>, <span class="math math-inline">\theta</span> 5个自由度，求解<span class="math math-inline">\displaystyle M</span>本质是从图片求解11个变量。我们引入 <strong>校准架</strong> (Calibration rig)，认定世界坐标系就是这个校准架。给定了定位点 <span class="math math-inline">\displaystyle P_{1}\dots P_{n}</span>，具有</p>
+<ol>
+<li>已知的校准架上的坐标</li>
+<li>已知的相片上的坐标</li>
+</ol>
+<p>我们至少要让 <span class="math math-inline">\displaystyle n=6</span>，即具有6个correspondences，一个 <span class="math math-inline">\displaystyle P</span> 有 <span class="math math-inline">\displaystyle (x,y)</span> 可以列 2 个方程，12 个方程求解 12 个变量；一般会取大于 6 的 <span class="math math-inline">\displaystyle n</span> 交叉验证。</p>
+<h3>Solution</h3>
+<p>=== 推理 ===&gt; 得到所要求解的方程即是 <span class="math math-inline">\displaystyle \boldsymbol{Pm}=0</span>, 其中 <span class="math math-inline">\displaystyle \boldsymbol{m}=\begin{bmatrix}m_{1}^\top \\ m_{2}^\top \\ m_{3}^\top\end{bmatrix}_{12 \times 1}</span>, 那和以前求解最小二乘法一样，我们可以用 SVD Minimize <span class="math math-inline">\displaystyle |\boldsymbol{Pm}|^2</span>, under constraint that <span class="math math-inline">\displaystyle |m|^{2}=1</span>。P SVD 分解为 <span class="math math-inline">\displaystyle UDV^\top</span>，V 的最后一个 column 就会给出 <span class="math math-inline">\displaystyle \boldsymbol{m}</span>，进而得到 <span class="math math-inline">\displaystyle K, R, T</span></p>
+<p>要注意至少需要两个不平行的棋盘格来求解，这是因为 <span class="math math-inline">\displaystyle K</span> 蕴含了 FoV，而你可以注意到单个棋盘格是无法确定 FoV 的，你就知道了 <span class="math math-inline">\displaystyle K</span> 求不出。</p>
+<p>我们当前的 Calibration 是基于近轴折射模型的，对一个大视场角的相机你必须进行畸变矫正，这超出了本节的范围。</p>
+<h3>Example</h3>
+<p><img alt="" decoding="async" src="/note-media/20250520171820.png"/>
+<img alt="" decoding="async" src="/note-media/20250520171839.png"/></p>
+<h3>Metrics</h3>
+<p>给出测试集，包含标注好的3d和2d位置，用预测的3d位置和标注求例如MSE<img alt="" decoding="async" src="/note-media/20250520172144.png"/></p>
+<p>对上面的error，误差很多集中在1个pixel内，这很准了；紫色的棋盘可能...</p>
+<ol>
+<li>交叉点标注有问题</li>
+<li>更可能是<span class="math math-inline">\displaystyle R,T</span>有问题，因为<span class="math math-inline">\displaystyle K</span>是和其他棋盘共享的</li>
+</ol>
+<h2>Depth Image</h2>
+<p>Depth 是 <span class="math math-inline">\displaystyle H\times W\times 1</span> 的数据，激光雷达给的原始数据是 ray depth（球坐标系），但我们一般谈论的深度图存储的实际上是 z depth（柱坐标系）！</p>
+<p>Depth Image必须知道Intrinsics才能转换成 <span class="math math-inline">\displaystyle (x,y,z)</span>，所以并非真正的3D data；当我们把depth image back projection成 <span class="math math-inline">\displaystyle (x,y,z)</span>，才能得到点云。</p>
+<h3>Review</h3>
+<p>上节我们已经讲了Depth Image+<span class="math math-inline">\displaystyle K,R,T</span>才是真3D，单独的 z depth 不能表示世界坐标系里的距离信息——当你指出图中的这个点 <span class="math math-inline">\displaystyle (u,v)</span> 的 z depth 或者 ray depth 是 <span class="math math-inline">\displaystyle d</span>，你无法知道它对应真实世界的哪个点，势必要知道相机的intrinsics 先做 back projection。</p>
+<h3>Sensors</h3>
+<p>我们简单熟悉Depth Sensors，它们具备（裁切空间）FoV，near plane，far plane参数；其中实验室里经常用到的有 Stereo Sensors（双目相机），如下图左；基于双目改进的 Structured light（结构光）方案如下图右，它有一个 RGB Camera，一个IR Projector（红外投影），两个IR Receiver<img alt="" decoding="async" src="/note-media/20250521163616.png"/></p>
+<h3>Stereo Sensors</h3>
+<p>最baseline的双目相机得到深度的过程：</p>
+<ol>
+<li>找到左右眼两个相纸上相同的点</li>
+<li>进行 <span class="math math-inline">\displaystyle y</span> 高度对齐，这时左右眼同一点的位置分别是 <span class="math math-inline">\displaystyle u, u^\prime</span></li>
+<li><span class="math math-inline">\displaystyle u-u^{\prime}</span> 就是视差 disparity</li>
+<li>用相似就能算出来 z depth</li>
+</ol>
+<p>当然还有一个问题是如何找到左右眼的相同点（Correspondence）？可以用一些传统的feature descriptor来匹配相同点（当然也能用神经网络匹配），我们也学过了harris corner detection；</p>
+<p>另外，我们也关注到左右眼会存在盲区（只有一只眼睛能看到的图像部分），这样的部分就是missing disparity，我们算不了它的depth</p>
+<p><strong>Cons:</strong> 很多correspondence的确定是困难又不准确的，想象一块没有纹理的白板，你如何确定哪个点和哪个点对应？就是人眼处理这个task也很难；想象一块镜面/玻璃，面上的同一点左右眼看到的干脆不是同一点了（镜面反射or折射），综上我们觉得</p>
+<ul>
+<li>Stereo方案适用于漫反射表面（diffuse surface/lambertian surface）</li>
+<li>对白板/镜面/透明，仅仅靠两幅可见光的RGB确定深度根本是不可能的了</li>
+</ul>
+<h3>Structured Light</h3>
+<p>那我们自然的想法就是人为地project一些特征（画在无纹理的表面上），就可以解决没有Texture的表面无法定位的问题，这个叫 Active Stereo；</p>
+<p>用红外光投射一个便于定位/correspondence的光斑图的方案就是 Structured Light<img alt="" decoding="async" src="/note-media/20250521164923.png"/></p>
+<p><strong>Cons</strong> 它也解决不了镜面/透明的问题；另外，很重要的问题是倘若场景里存在更强的 IR Source（比如太阳！），IR Image会被很大地干扰；如果 IR 打在特别黑的吸光材料上，也会失效<img alt="" decoding="async" src="/note-media/20250521165159.png"/></p>
+<blockquote>
+<p>Quiz: 为什么激光雷达得到的是 ray depth，stereo 得到的天生就是 z depth？激光雷达能不能解决镜面/透明问题？</p>
+</blockquote>
+<h2>Voxels</h2>
+<p><strong>Pros</strong></p>
+<ol>
+<li><span class="math math-inline">\displaystyle H\times W\times D</span> 很规整，很好indexed</li>
+</ol>
+<p><strong>Cons</strong></p>
+<ol>
+<li><span class="math math-inline">\displaystyle O(n^3)</span> 比 <span class="math math-inline">\displaystyle O(n^2)</span> 简直是飞跃，resolution 负担很重，占用很大</li>
+</ol>
+<h2>Mesh</h2>
+<blockquote>
+<p>这个我们可太熟悉了，这部分记录一些零散的知识</p>
+</blockquote>
+<ol>
+<li>用三角面/四边面构成几何体的表面，有精度/Resolution/LoD</li>
+<li>三角面在镶嵌问题上是最优的，四边面用起来是因为建模的时候规整便利</li>
+<li>Mesh 可以看成一个<strong>图</strong> <span class="math math-inline">\displaystyle \{vertex, edge\}</span>，可以表示为
+<ol>
+<li><span class="math math-inline">\displaystyle V=\{v_{1},v_{2},\dots,v_{n}\}\in \mathbb{R}^3</span></li>
+<li><span class="math math-inline">\displaystyle E=\{e_{1},e_{2},\dots,e_{k}\}\in V\times V</span>，是<span class="math math-inline">\displaystyle V</span>和<span class="math math-inline">\displaystyle V</span>的一个直积</li>
+<li><span class="math math-inline">\displaystyle F=\{f_{1},f_{2},\dots,f_{m}\}\in V\times V\times V</span></li>
+</ol>
+</li>
+<li>像 PBR, 路径追踪, render pipeline 我们当然也能作为mesh的feature去研究，我们今天就不关心了</li>
+<li>存储格式：<strong>OBJ</strong><img alt="" decoding="async" src="/note-media/20250521171739.png"/>
+有趣的是这里每个triangle的顶点顺序不是随便的，按照右手定则确定面的朝向/法向量</li>
+<li><strong>Geodesic Distance</strong>: the shortest distance from one point to the other point on the surface, mesh 上的最短路确定（还挺麻烦的），存在例如 Fast Marching Method 的方法</li>
+</ol>
+<h2>Point Cloud</h2>
+<ol>
+<li><span class="math math-inline">\displaystyle \mathbb{N}^3</span>， 无序的，比起说是一个vector更准确地说是一个set</li>
+<li><strong>Pros</strong> 存储友好，易于看懂；<strong>Cons</strong> 没有surface信息</li>
+<li>“surface是一个二维流形，point cloud 是在surface上的一个采样sampling”</li>
+</ol>
+<h3>Sampling Strategy: Uniform Sampling</h3>
+<p>先定义任务：我们希望把Mesh转换成point cloud，为此需要一个保证uniform的采样策略；具体地，这样的策略应该满足</p>
+<ol>
+<li>triangle面积作为选中这个triangle的probability weight</li>
+<li>在triangle内部，采样的分布应该满足对任意的子面积 <span class="math math-inline">\displaystyle S^\prime</span>, 采样点的个数 <span class="math math-inline">\displaystyle n</span> 满足 <span class="math math-inline">\displaystyle \frac{n}{N}=\frac{S^\prime}{S}</span></li>
+</ol>
+<p><em>Step 1</em> 很简单，<em>Step 2</em> 我们要想一想：一个可行的策略是把三角面镜像成平行四边形，在长和宽上独立地uniform随机 <span class="math math-inline">\displaystyle (a_{1},a_{2})</span>，对应的点 <span class="math math-inline">\displaystyle v_{1}a_{1}+v_{2}a_{2}</span> 如果在镜像三角形里，镜像回去就行
+<img alt="" decoding="async" src="/note-media/20250521190451.png"/></p>
+<p><strong>Cons</strong> 只是数学期望上uniform，真的均匀并不是很确定的事情，会有的地方因为lucky就是更加密<img alt="" decoding="async" src="/note-media/20250521190954.png"/>
+更想要的结果：<img alt="" decoding="async" src="/note-media/20250521191010.png"/></p>
+<h3>Sampling Strategy: Iterative Furthest Point Sampling</h3>
+<p>我们重新更好地定义任务（Farthest Point Sampling, FPS）：找到一个分布使得 <span class="math math-inline">\displaystyle \frac{n(n-1)}{2}</span> 对点两两之间距离的和最大，可惜这被证明是 NP-Hard 问题，难以在多项式时间内解决；一个 greedy approximation method 是 Iterative FPS，第 1 步取一个比目标密度更dense的值n oversample，作为待选；第 2 步先随便找一个点，再找离它最远的点2，再找离这俩最远的点3，...，点k；这个方法大致是 <span class="math math-inline">\displaystyle O(nk)</span> 的。<img alt="" decoding="async" src="/note-media/20250521192022.png"/></p>
+<blockquote>
+<p>这貌似是老师自己的成果</p>
+</blockquote>
+<h3>Distance Metrics</h3>
+<p><img alt="" decoding="async" src="/note-media/20250521192345.png"/></p>
+<p>Irregular data 的 distance 是很 tricky 的事情，需要根据具体任务而定；有两个例子：</p>
+<ol>
+<li><strong>Chamfer distance</strong> (<span class="math math-inline">\displaystyle O(n^2)</span>) define <span class="math math-inline">\displaystyle d_{CD}(S_{1}, S_{2})=\sum_{x\in S_{1}}\min_{y\in S_{2}}||x-y||_{2}+\sum_{y\in S_{2}}\min_{x\in S_{1}}||x-y||_{2}</span></li>
+<li><strong>Earth Mover's distance</strong> (hard) define <span class="math math-inline">\displaystyle d_{EMD}(S_{1},S_{2})=\min_{\phi:S_{1}\to S_{2}}\sum_{x\in S_{1}}||x-\phi(x)||_{2}</span>, where <span class="math math-inline">\displaystyle \phi:S_{1}\to S_{2}</span> is a bijection.</li>
+</ol>
+<p>Chamfer 只在意谁和它最近，不存在供求关系所以对sampling是insensitive的；EMD 需要一一配对，如果一个地方供不应求就可能到很远的地方去寻找朋友，所以对sampling是highly sensitive的。</p>
+<h2>3D Deep Learning</h2>
+<blockquote>
+<p>Problem: define CNN for Point Cloud?</p>
+</blockquote>
+<blockquote>
+<p>我要先胡思乱想一会：首先输入是一堆无序的 <span class="math math-inline">\displaystyle (x,y,z)</span>，如果说conv是高斯模糊是weight可训练的加权平均，那这里的Conv就应该是 <span class="math math-inline">\displaystyle \sum_{i} w_{i}(x_{i}, y_{i}, z_{i})</span>，可以想象它会让一组点在空间聚类(？)映射到另一个点，信息浓缩的任务应该可以完成；问题是 <span class="math math-inline">\displaystyle i</span> 指标怎么取？一定不能是1d-CNN那样连续的取i，因为是无序的；如果遵循我们是对空间距离近的一组点同一的处理，那么应该先做一个预排序使得一个连续的<span class="math math-inline">\displaystyle i</span>区间对应的点总在一坨？似乎没有什么毛病，这样我们的input_size就是 <span class="math math-inline">\displaystyle (C\times 3\times N)</span>，相当于一个2d-CNN处理 <span class="math math-inline">\displaystyle (3\times n)</span> 的窗口。但是很有问题啊！这个预排序怎么做到呢？2d img只有2个移动方向，要么u，要么v，所以我们遍历了所有的(u, v)，但是这里不对！我的预排序会让一个点只出现「窗口大小<span class="math math-inline">\displaystyle n</span>」次，我很怀疑能不能捕捉到合适的特征。如果以表面为工作平面，我希望能达到这样的效果？<img alt="" decoding="async" src="/note-media/20250521200256.png"/>
+这样是不是要先根据表面展开point cloud？这会非常复杂...如果以体为单位？<img alt="" decoding="async" src="/note-media/20250521200554.png"/>
+这样似乎每个固定大小体内部点的个数会不同。</p>
+</blockquote>
+<p><span class="math math-inline">\displaystyle 3\times N</span>+MLP的问题：例如先排<span class="math math-inline">\displaystyle x</span>，再排<span class="math math-inline">\displaystyle y</span>，再排<span class="math math-inline">\displaystyle z</span>，随便换两个点feature就全不行了<img alt="" decoding="async" src="/note-media/20250521203600.png"/></p>
+<h3>PointNet (Qi et al. 2017, CVPR)</h3>
+<ol>
+<li>Symmetric Function: 我们希望使用Permutation invariant的函数（例如sum avg和max）构建一个神经网络；</li>
+<li>核心想法：<img alt="" decoding="async" src="/note-media/20250521212414.png"/><img alt="" decoding="async" src="/note-media/20250521212129.png"/></li>
+<li>其中的transform后来证明是没有用的</li>
+</ol>
+<p>神奇的性能：</p>
+<ol>
+<li>params -80%</li>
+<li>FLOPs -88%</li>
+<li>robustness to resolution (less than 2% acc drop with 50% missing data!)</li>
+</ol>
+<p>为什么如此robusted？因为它在function g那里丢掉了特别多的冗余信息，可视化说明它自己学会了提取critical point；它对点的总数n也特别robust(这是因为那个很巧妙的C维特征方法完全地permutation invarient)<img alt="" decoding="async" src="/note-media/20250521213521.png"/></p>
+<p><strong>Cons</strong> 它和周边的信息不会交互所以不会提取局部特征，较3D CNN没有很好的涨点；所有点云center都对齐到原点，如果所有点向上提高1格，那么所有的feature都变了，结果是很差的；</p>
+<h3>PointNet++ (Qi et al., NIPS 17)</h3>
+<p>聚焦局部特征的提取 Tl;DR:</p>
+<ol>
+<li>层级化feature extraction</li>
+<li>relative, no absolute coordinates</li>
+</ol>
+<p><em>Ball query</em>
+<img alt="" decoding="async" src="/note-media/20250521214535.png"/></p>
+<ol>
+<li>Ball size: hyperparameter; set max number of points in a ball k</li>
+<li>points &gt; k =&gt; random get k</li>
+<li>points &lt; k =&gt; copy and paste some</li>
+<li>K个点的<strong>relative coord</strong> <span class="math math-inline">\displaystyle (u,v)</span> 塞进 PointNet 里得到 local feature <span class="math math-inline">\displaystyle f</span>，合并ball center的坐标得到特征点 <span class="math math-inline">\displaystyle (x_{0}, y_{0}, f)</span></li>
+</ol>
+<p>这称为一次 Set Abstraction: FPS+grouping+pointnet</p>
+<p><em>Classification</em>
+<img alt="" decoding="async" src="/note-media/20250521214955.png"/></p>
+<p><em>Segmentation</em>
+<img alt="" decoding="async" src="/note-media/20250521215015.png"/></p>
+<p>特别好的Segmentation结果
+<img alt="" decoding="async" src="/note-media/20250521215405.png"/></p>
+<blockquote>
+<p>Quiz: PointNet 和 Conv 谁的 capacity 更强？</p>
+</blockquote>
+<p>PointNet 把 ball 里面每一个点等而视之，丢失了relative coord的信息；Conv就没有，相当于在视野里 PointNet 对每个像素做了相同的 MLP，Conv 做了不同的 MLP；PointNet 是各向同性的，Conv 是各向异性的。</p>
+<p>为什么很难把PointNet做成各向异性的？这么做相当于我们需要一个 MLP Field <span class="math math-inline">\displaystyle f(X_{r})</span> 关于相对坐标，人们做了一些改进。</p>
+<p>改进：</p>
+<ol>
+<li>HyperNet：用别的网络预测MLP Field的参数</li>
+<li>KPConv：把16个kernel分布在ball里面(形成MLP Field)，如果点不恰好在kernel的位置就用相近的kernel线性插值</li>
+</ol>
+<h2>3D Conv</h2>
+<p>我们还是想用Voxel+Conv解决问题：天然的各向异性更加简洁优雅；既有的问题是3D Conv太expensive，低分辨率下把一般的物体转换为voxel会有很强的information loss。有没有办法既占了各向异性，又让占用比较低？</p>
+<h3>Sparse Convolution</h3>
+<p>我们想只取出<strong>物体表面</strong>的Voxel，删掉其他的信息，全都当0处理。</p>
+<p><img alt="" decoding="async" src="/note-media/20250521221311.png"/></p>
+<p>什么都很好，高效，支持index，和Conv2d相近的开销和一致的translation equivariance；唯一的缺点是离散化 Discretization Error（实践里不太重要）。Implementation比较tricky，工程很复杂；目前SparseConv是工业界最常用的方法。小尺度（具身Grasp）可以先用PointNet探个路，大尺度（自动驾驶）喜欢用Sparse Conv。</p>
+<blockquote>
+<p>有趣的其他任务但今年不讲：Mesh 生成，需要对 Mesh 求梯度；Implicit Function; NeRF, 3DGS</p>
+</blockquote>
+<script data-pjax="">
+  function renderMath(selector,displayMode) {
+    const els = document.body.querySelectorAll(selector)
+    els.forEach((el) => {
+      katex.render(el.innerText, el, { displayMode })
+    })
+  }
+  renderMath(".math-inline",false);
+  renderMath(".math-display",true);
+</script></div>
+<!-- Copyright placeholder -->
+<div id="post-copyright"></div>
+<!-- Tag List -->
+<!-- Comment -->
+</div>
+<!-- Sync TOC population (runs before first paint, visually equivalent to SSR) -->
+<script>
+        ;(function() {
+          var content = document.getElementById('post-content');
+          var container = document.getElementById('toc-container');
+          var list = document.getElementById('toc-links-list');
+          if (!content || !container || !list) return;
+          // Detect if body content uses h1 — if so, include h1 in TOC
+          var hasH1 = content.querySelector('h1') !== null;
+          var selector = hasH1 ? 'h1, h2, h3, h4' : 'h2, h3, h4';
+          var headings = content.querySelectorAll(selector);
+          // Compute actual minimum heading level (handles h3-only posts etc.)
+          var minLevel = 9;
+          headings.forEach(function(h) {
+            var lvl = parseInt(h.tagName[1], 10);
+            if (lvl < minLevel) minLevel = lvl;
+          });
+          if (headings.length === 0) { container.style.display = 'none'; return; }
+          var used = {};
+          headings.forEach(function(h) {
+            if (!h.id) {
+              var base = h.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w\u4e00-\u9fff-]/g, '');
+              var id = base || 'heading';
+              var n = 1;
+              while (used[id]) { id = base + '-' + n++; }
+              h.id = id;
+            }
+            used[h.id] = true;
+          });
+          var subIndent = ['', 'toc-indent-1', 'toc-indent-2'];
+          var frag = document.createDocumentFragment();
+          var topLi = null;
+          var groupUl = null;
+          headings.forEach(function(h) {
+            var depth = parseInt(h.tagName[1], 10);
+            var indent = depth - minLevel;
+            var a = document.createElement('a');
+            a.href = '#' + h.id;
+            a.textContent = h.textContent.trim();
+            a.className = 'no-heti toc-links-h' + depth;
+            if (indent === 0) {
+              groupUl = null;
+              topLi = document.createElement('li');
+              topLi.appendChild(a);
+              frag.appendChild(topLi);
+            } else {
+              if (!groupUl) {
+                groupUl = document.createElement('ul');
+                groupUl.className = 'no-heti toc-sub-group';
+                if (topLi) { topLi.appendChild(groupUl); }
+                else { var w = document.createElement('li'); w.appendChild(groupUl); frag.appendChild(w); }
+              }
+              var li = document.createElement('li');
+              var rel = indent - 1;
+              if (rel > 0 && rel < subIndent.length) li.className = subIndent[rel];
+              li.appendChild(a);
+              groupUl.appendChild(li);
+            }
+          });
+          list.appendChild(frag);
+          container.removeAttribute('data-toc-pending');
+          // Also populate overlay TOC for sidebar mode
+          var overlayList = document.getElementById('toc-overlay-links');
+          if (overlayList) {
+            var frag2 = document.createDocumentFragment();
+            headings.forEach(function(h) {
+              var depth = parseInt(h.tagName[1], 10);
+              var li2 = document.createElement('li');
+              var a2 = document.createElement('a');
+              a2.href = '#' + h.id;
+              a2.textContent = h.textContent.trim();
+              a2.setAttribute('data-depth', String(depth));
+              li2.appendChild(a2);
+              frag2.appendChild(li2);
+            });
+            overlayList.appendChild(frag2);
+          }
+        })();
+      </script>
+</article>
+</main>
+<!-- Footer -->
+<footer class="sidebar-column text-3 leading-1.25em font-navbar" lg="uno-desktop-column bottom-20 text-3.5">
+<!-- Social Links -->
+<!-- Copyright -->
+<p>
+      © <span>2026</span>
+<span>Saucejiang's blog</span>
+</p>
+<!-- ICP -->
+<!-- Powered by -->
+<p>
+      Powered by <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a> and <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" href="https://github.com/picsky/halo-theme-retypeset" rel="noopener noreferrer" target="_blank">Retypeset</a>
+</p>
+<!-- Halo Footer Injection -->
+</footer>
+</div>
+<!-- Button (Theme Toggle) -->
+<div class="layout-flip-buttons absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]" lg="fixed bottom-[min(10.27rem+1.92vw,12rem)] top-auto w-14rem">
+<!-- Scroll to Top (hidden by default, shown on scroll) -->
+<button aria-label="回到顶部" class="c-secondary active:scale-90! hover:c-primary" id="scroll-top-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M13 7.828V20h-2V7.828l-5.364 5.364-1.414-1.414L12 4l7.778 7.778-1.414 1.414L13 7.828Z"></path>
+</svg>
+</button>
+<!-- Search (conditional on plugin) -->
+<button aria-label="搜索" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="search-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M18.031 16.617 22.314 20.9l-1.414 1.414-4.283-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617ZM16.025 15.875A6.98 6.98 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.98 6.98 0 0 0 4.875-1.975l.15-.15Z"></path>
+</svg>
+</button>
+<!-- Theme Toggle -->
+<button aria-label="切换主题" class="aspect-square w-4 c-secondary active:scale-90! hover:c-primary" id="theme-toggle-button">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 18C8.68629 18 6 15.3137 6 12C6 8.68629 8.68629 6 12 6C15.3137 6 18 8.68629 18 12C18 15.3137 15.3137 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16ZM11 1H13V4H11V1ZM11 20H13V23H11V20ZM3.51472 4.92893L4.92893 3.51472L7.05025 5.63604L5.63604 7.05025L3.51472 4.92893ZM16.9497 18.364L18.364 16.9497L20.4853 19.0711L19.0711 20.4853L16.9497 18.364ZM19.0711 3.51472L20.4853 4.92893L18.364 7.05025L16.9497 5.63604L19.0711 3.51472ZM5.63604 16.9497L7.05025 18.364L4.92893 20.4853L3.51472 19.0711L5.63604 16.9497ZM23 11V13H20V11H23ZM4 11V13H1V11H4Z"></path>
+</svg>
+</button>
+</div>
+</body>
+</html>
